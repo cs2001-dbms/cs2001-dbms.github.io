@@ -18,6 +18,8 @@ A relational schema $R$ is in BCNF if for every non-trivial functional dependenc
 
 *Simply put: The left side of every functional dependency must uniquely identify the entire row. The "prime attribute" loophole present in 3NF is removed.*
 
+For the connected walkthrough from 1NF through 3NF, start with the [student enrolment example in the previous chapter](02_normal_forms_1nf_to_3nf.qmd#running-student-example). The example below continues with its exact `Enrollment` relation.
+
 ### **Note:**
 - BCNF decomposition is always **lossless**.
 - BCNF decomposition **may or may not be dependency preserving**.
@@ -84,18 +86,94 @@ C -> B
 ```
 :::
 
+## Continue the Student Enrolment Example into BCNF {#student-course-bcnf}
+
+From the [previous chapter](02_normal_forms_1nf_to_3nf.qmd#running-student-example), the 3NF `Enrollment` relation and its relevant dependencies are:
+
+```text
+Enrollment(StudentID, CourseID, InstructorID, Grade)
+
+(StudentID, CourseID) -> InstructorID, Grade
+InstructorID -> CourseID
+```
+
+### 1. Find the keys
+
+- `(StudentID, CourseID)` determines the assigned instructor and grade.
+- `(StudentID, InstructorID)` determines the course because an instructor teaches one course; together with the student and course, it determines the grade.
+- Both are candidate keys. The prime attributes are `StudentID`, `CourseID`, and `InstructorID`; `Grade` is non-prime.
+
+### 2. Explain why this relation passes 3NF
+
+The dependency `(StudentID, CourseID) -> InstructorID, Grade` has a candidate key on the left. For `InstructorID -> CourseID`, the determinant is **not** a superkey, but `CourseID` is prime. Thus the 3NF prime-attribute condition allows this dependency.
+
+### 3. Find the BCNF violation
+
+BCNF has no prime-attribute exception. Since one instructor can have many students, `InstructorID` does not determine `StudentID` or `Grade`:
+
+```text
+InstructorID+ = {InstructorID, CourseID}
+```
+
+This is not all the attributes of `Enrollment`, so `InstructorID` is not a superkey. Therefore `InstructorID -> CourseID` violates BCNF.
+
+### 4. Decompose on the violating dependency
+
+Put the violating dependency in one relation and keep the remaining facts in another:
+
+```text
+InstructorCourse(InstructorID, CourseID)
+StudentInstructorGrade(StudentID, InstructorID, Grade)
+```
+
+```{mermaid}
+flowchart TD
+    E["Enrollment<br/>StudentID, CourseID, InstructorID, Grade"] --> IC["InstructorCourse<br/>InstructorID, CourseID"]
+    E --> SIG["StudentInstructorGrade<br/>StudentID, InstructorID, Grade"]
+    I["InstructorID -> CourseID"] -. "BCNF violation" .-> E
+```
+
+In `InstructorCourse`, `InstructorID` is a key because it determines the course. In `StudentInstructorGrade`, `(StudentID, InstructorID)` is a key and determines the grade; there is no non-trivial projected dependency with a non-key determinant. Both relations are in BCNF.
+
+For the sample data, the result is:
+
+| InstructorCourse: InstructorID | CourseID |
+| --- | --- |
+| I07 | DB101 |
+| I12 | MA101 |
+| I08 | DB101 |
+
+| StudentInstructorGrade: StudentID | InstructorID | Grade |
+| --- | --- | --- |
+| S01 | I07 | A |
+| S01 | I12 | B+ |
+| S02 | I08 | B |
+
+The join is **lossless**: the relations share `InstructorID`, which is a key of `InstructorCourse`. Joining brings each student back to the course taught by their instructor without adding unrelated rows.
+
+### 5. Notice the trade-off
+
+The original dependency `(StudentID, CourseID) -> InstructorID` is not contained in either decomposed relation by itself. To check it, one would have to join both relations. So this BCNF decomposition is lossless but does **not** preserve every dependency locally.
+
+::: {.callout-tip title="BCNF decision checklist" collapse="true"}
+
+For each non-trivial FD in a relation:
+
+1. Is its determinant a superkey? If yes, it passes BCNF.
+2. If not, it may still pass 3NF when the dependent attribute is prime—but it fails BCNF.
+3. Decompose using the violating FD, then repeat the test on each new relation.
+
+In this example, `InstructorID -> CourseID` passes step 2 for 3NF but fails step 1 for BCNF.
+
+:::
+
 ---
 
 # Multivalued Dependency (MVD)
 
 As we move beyond BCNF, we encounter anomalies caused by independent multivalued facts about an entity. This introduces the concept of Multivalued Dependency, denoted as $\twoheadrightarrow$.
 
-Let $R$ be a relation schema. The multivalued dependency $X \twoheadrightarrow Y$ holds if, for a single value of $X$, there is a set of values for $Y$ that are completely independent of the other attributes in the table.
-
-For an MVD to exist:
-
-- The total number of attributes in the table should be more than two.
-- If there are exactly 3 attributes ($X, Y, Z$), then $Y$ and $Z$ must be independent of each other, but both depend on $X$.
+Let $R$ be a relation schema and let $Z = R - (X \cup Y)$. The multivalued dependency $X \twoheadrightarrow Y$ holds when, for each value of $X$, the possible $Y$ values are independent of the possible $Z$ values. Formally, if two tuples agree on $X$, the relation also contains the tuples formed by swapping their $Y$ values while keeping the other attributes fixed. An MVD is not limited to relations with more than two attributes; when there are only two attribute groups, it is trivial.
 
 ## **Visualizing MVD**
 
@@ -108,6 +186,92 @@ In this example, an instructor teaches a course, and a course has recommended bo
 - And `course_name` $\twoheadrightarrow$ `{book, edition}`
 
 If you try to store this in a single table, you must repeat every instructor for every book, causing massive data redundancy!
+
+## **Worked MVD Example: Courses, Instructors, and Books**
+
+Suppose each course can have several instructors and several recommended books, and the instructor assignments do not depend on which books are recommended. For one course, the independent facts are:
+
+```text
+Course DB101 has instructors I07 and I12.
+Course DB101 recommends books B1 and B2.
+```
+
+Storing both facts in one relation requires every instructor-book combination:
+
+| Course | Instructor | Book |
+| --- | --- | --- |
+| DB101 | I07 | B1 |
+| DB101 | I07 | B2 |
+| DB101 | I12 | B1 |
+| DB101 | I12 | B2 |
+
+For example, the rows `(DB101, I07, B1)` and `(DB101, I12, B2)` imply the rows `(DB101, I07, B2)` and `(DB101, I12, B1)`. This is the tuple-swapping property that demonstrates the two independent MVDs:
+
+```text
+Course ->> Instructor
+Course ->> Book
+```
+
+The relation's key is `(Course, Instructor, Book)` when neither instructor nor book determines the other. Adding a new instructor requires one row per recommended book; adding a book requires one row per instructor. Deleting the last row for an instructor-book combination can also accidentally remove one of those facts.
+
+Decompose the relation into two relations, one for each independent fact:
+
+```text
+CourseInstructor(Course, Instructor)
+CourseBook(Course, Book)
+```
+
+For the example, these contain `(DB101, I07)`, `(DB101, I12)` and `(DB101, B1)`, `(DB101, B2)`, respectively. Their natural join reconstructs exactly the four combinations above, so the decomposition is lossless. The MVD determinant `Course` is not a superkey of the original relation, which is why the original relation violates 4NF.
+
+```{mermaid}
+flowchart TD
+    C["Course DB101"] --> I["Instructor facts<br/>I07, I12"]
+    C --> B["Recommended books<br/>B1, B2"]
+    I --> P["Single table stores<br/>every instructor-book pair"]
+    B --> P
+    P --> D["Split into CourseInstructor<br/>and CourseBook"]
+```
+
+### A second example: independent student hobbies and languages
+
+Suppose a student can have several hobbies and speak several languages, and the two lists are independent. If we store both in `StudentHobbyLanguage(StudentID, Hobby, Language)`, one student's hobby is repeated once for every language:
+
+| StudentID | Hobby | Language |
+| --- | --- | --- |
+| S01 | Chess | English |
+| S01 | Chess | Tamil |
+| S01 | Music | English |
+| S01 | Music | Tamil |
+
+The independent facts are `{Chess, Music}` and `{English, Tamil}`. Because either hobby can occur with either language, the tuple-swapping rule applies, giving:
+
+```text
+StudentID ->> Hobby
+StudentID ->> Language
+```
+
+But `StudentID -> Hobby` is **not** an FD: one student can have more than one hobby. An MVD describes the independent *set* of values, not one value determined by the student.
+
+Decompose to store each fact once:
+
+```text
+StudentHobby(StudentID, Hobby)
+StudentLanguage(StudentID, Language)
+```
+
+The join produces the four combinations shown above. If S01 adds a third hobby, only one hobby row is added to `StudentHobby`; there is no need to duplicate it once per language.
+
+::: {.callout-tip title="How to spot an MVD" collapse="true"}
+
+Ask these questions:
+
+1. Are there two separate multi-valued facts about the same entity?
+2. Can each value from the first set combine with every value from the second set?
+3. If one set changes, must the other set remain the same?
+
+If yes, the single relation may be storing a cross-product of independent facts. Separate those facts and check 4NF. Atomic cells alone do not prevent this kind of redundancy: the rows can all be in 1NF and still violate 4NF.
+
+:::
 
 ## **Trivial MVD**
 An MVD $X \twoheadrightarrow Y$ is considered **trivial** if:
@@ -133,14 +297,11 @@ MVDs follow a set of inference rules, similar to regular functional dependencies
 
 # 4NF (Fourth Normal Form)
 
-To resolve the redundancies caused by Multivalued Dependencies, we use the Fourth Normal Form.
+To resolve the redundancies caused by independent multivalued dependencies, we use the Fourth Normal Form.
 
-A relation schema $R$ is in 4NF if and only if the following conditions are satisfied:
+A relation schema $R$ is in 4NF if, for every non-trivial MVD $X \twoheadrightarrow Y$ that holds in $R$, $X$ is a superkey. Because every functional dependency implies a multivalued dependency, a 4NF relation is also in BCNF.
 
-1. $R$ is already in **BCNF**.
-2. It does not contain any **non-trivial multi-valued dependencies**.
-
-If a table violates 4NF due to $X \twoheadrightarrow Y$, we fix it by decomposing the table into two separate tables: one holding $(X, Y)$ and the other holding $(X, \text{everything else})$.
+If a table violates 4NF due to $X \twoheadrightarrow Y$, decompose it into two relations: one holding $(X, Y)$ and the other holding $(X, R - Y)$. For the course example, these are `CourseInstructor(Course, Instructor)` and `CourseBook(Course, Book)`.
 
 ```{=html}
 <script type="module" src="../../assets/fd_runner.js"></script>
