@@ -26,6 +26,41 @@ ul.task-list li input[type="checkbox"] {
   margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
   vertical-align: middle;
 }
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
 </style>
 
 
@@ -53,9 +88,9 @@ ul.task-list li input[type="checkbox"] {
 <link href="../../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../../site_libs/bootstrap/bootstrap-986bc22d3da8e96f138532f655ae09c5.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../../site_libs/bootstrap/bootstrap-dark-1b43fa1eda5e74f01b8873813cab543c.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../../site_libs/bootstrap/bootstrap-986bc22d3da8e96f138532f655ae09c5.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-95d151cd075a38e9b3af860ee1122651.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-dark-4d2c770b0169281cf4b2c0a805a69313.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../../site_libs/bootstrap/bootstrap-95d151cd075a38e9b3af860ee1122651.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script src="../../site_libs/quarto-contrib/glightbox/glightbox.min.js"></script>
 <link href="../../site_libs/quarto-contrib/glightbox/glightbox.min.css" rel="stylesheet">
 <link href="../../site_libs/quarto-contrib/glightbox/lightbox.css" rel="stylesheet">
@@ -733,6 +768,7 @@ window.Quarto = {
   <li><a href="#bitmap-indices" id="toc-bitmap-indices" class="nav-link" data-scroll-target="#bitmap-indices">Bitmap Indices</a>
   <ul class="collapse">
   <li><a href="#what-they-are" id="toc-what-they-are" class="nav-link" data-scroll-target="#what-they-are">What They Are</a></li>
+  <li><a href="#table-example-instructor_info" id="toc-table-example-instructor_info" class="nav-link" data-scroll-target="#table-example-instructor_info">Table Example: <code>instructor_info</code></a></li>
   <li><a href="#answering-queries-with-bitmaps" id="toc-answering-queries-with-bitmaps" class="nav-link" data-scroll-target="#answering-queries-with-bitmaps">Answering Queries with Bitmaps</a></li>
   </ul></li>
   </ul>
@@ -925,12 +961,147 @@ h(Physics)    = 3    h(Elec. Eng.) = 3   ← collision</code></pre>
 <li><strong>1</strong> if the record has that value.</li>
 <li><strong>0</strong> otherwise.</li>
 </ul>
-<p><strong>Example:</strong> <code>gender</code> attribute, 5 records:</p>
-<pre><code>Record:     0  1  2  3  4
-Gender:     M  F  M  F  M
-
-Bitmap(M):  1  0  1  0  1
-Bitmap(F):  0  1  0  1  0</code></pre>
+</section>
+<section id="table-example-instructor_info" class="level3">
+<h3 class="anchored" data-anchor-id="table-example-instructor_info">Table Example: <code>instructor_info</code></h3>
+<p>Consider a 5-record <code>instructor_info</code> table indexed on two low-cardinality attributes — <code>gender</code> (<code>M</code>, <code>F</code>) and <code>income_level</code> (<code>L1</code> through <code>L5</code>):</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: center;">Record #</th>
+<th style="text-align: center;">ID</th>
+<th style="text-align: center;"><code>gender</code></th>
+<th style="text-align: center;"><code>income_level</code></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">76766</td>
+<td style="text-align: center;">M</td>
+<td style="text-align: center;">L1</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">1</td>
+<td style="text-align: center;">22222</td>
+<td style="text-align: center;">F</td>
+<td style="text-align: center;">L2</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">2</td>
+<td style="text-align: center;">12121</td>
+<td style="text-align: center;">F</td>
+<td style="text-align: center;">L1</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">3</td>
+<td style="text-align: center;">15151</td>
+<td style="text-align: center;">M</td>
+<td style="text-align: center;">L1</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">4</td>
+<td style="text-align: center;">58583</td>
+<td style="text-align: center;">F</td>
+<td style="text-align: center;">L3</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Bitmap index on <code>gender</code>:</strong></p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: center;">Value</th>
+<th style="text-align: center;">Rec 0</th>
+<th style="text-align: center;">Rec 1</th>
+<th style="text-align: center;">Rec 2</th>
+<th style="text-align: center;">Rec 3</th>
+<th style="text-align: center;">Rec 4</th>
+<th style="text-align: center;">Bit Vector</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: center;"><code>M</code></td>
+<td style="text-align: center;">1</td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">1</td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;"><code>10010</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: center;"><code>F</code></td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">1</td>
+<td style="text-align: center;">1</td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">1</td>
+<td style="text-align: center;"><code>01101</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Bitmap index on <code>income_level</code>:</strong></p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: center;">Value</th>
+<th style="text-align: center;">Rec 0</th>
+<th style="text-align: center;">Rec 1</th>
+<th style="text-align: center;">Rec 2</th>
+<th style="text-align: center;">Rec 3</th>
+<th style="text-align: center;">Rec 4</th>
+<th style="text-align: center;">Bit Vector</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: center;"><code>L1</code></td>
+<td style="text-align: center;">1</td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">1</td>
+<td style="text-align: center;">1</td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;"><code>10110</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: center;"><code>L2</code></td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">1</td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;"><code>01000</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;"><code>L3</code></td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">1</td>
+<td style="text-align: center;"><code>00001</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: center;"><code>L4</code></td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;"><code>00000</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;"><code>L5</code></td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;"><code>00000</code></td>
+</tr>
+</tbody>
+</table>
 <blockquote class="blockquote">
 <p>📌 Best suited for columns with <strong>few distinct values</strong> — gender, country, income bracket, status flags. Not useful for high-cardinality columns like names or IDs.</p>
 </blockquote>
@@ -938,7 +1109,7 @@ Bitmap(F):  0  1  0  1  0</code></pre>
 </section>
 <section id="answering-queries-with-bitmaps" class="level3">
 <h3 class="anchored" data-anchor-id="answering-queries-with-bitmaps">Answering Queries with Bitmaps</h3>
-<p>Multi-attribute queries use <strong>bitwise operations</strong> — extremely fast at the CPU level.</p>
+<p>Multi-attribute queries use <strong>bitwise operations</strong> — extremely fast at the CPU level (word-at-a-time on 32 or 64 records in a single instruction).</p>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -948,24 +1119,137 @@ Bitmap(F):  0  1  0  1  0</code></pre>
 </thead>
 <tbody>
 <tr class="odd">
-<td>AND</td>
-<td>Records matching both conditions</td>
+<td><code>AND</code></td>
+<td>Records matching <strong>both</strong> conditions</td>
 </tr>
 <tr class="even">
-<td>OR</td>
-<td>Records matching either condition</td>
+<td><code>OR</code></td>
+<td>Records matching <strong>either</strong> condition</td>
 </tr>
 <tr class="odd">
-<td>NOT</td>
-<td>Records not matching a condition</td>
+<td><code>NOT</code></td>
+<td>Records <strong>not</strong> matching a condition</td>
 </tr>
 </tbody>
 </table>
-<p><strong>Example:</strong> find male instructors at income level L1:</p>
-<pre><code>Bitmap(gender=M):    1 0 0 1 0
-Bitmap(income=L1):   1 0 1 1 0
-                     ---------
-AND result:          1 0 0 1 0   → records 0 and 3 match</code></pre>
+<p><strong>Example 1 (<code>AND</code>):</strong> Find male instructors at income level <code>L1</code>:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode numberSource sql number-lines code-with-copy"><code class="sourceCode sql"><span id="cb3-1"><a href="#cb3-1" aria-label="1"></a><span class="kw">SELECT</span> <span class="op">*</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-label="2"></a><span class="kw">FROM</span> instructor_info</span>
+<span id="cb3-3"><a href="#cb3-3" aria-label="3"></a><span class="kw">WHERE</span> gender <span class="op">=</span> <span class="st">'M'</span> <span class="kw">AND</span> income_level <span class="op">=</span> <span class="st">'L1'</span>;</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Bitmap / Step</th>
+<th style="text-align: center;">Rec 0</th>
+<th style="text-align: center;">Rec 1</th>
+<th style="text-align: center;">Rec 2</th>
+<th style="text-align: center;">Rec 3</th>
+<th style="text-align: center;">Rec 4</th>
+<th style="text-align: center;">Bit Vector</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>Bitmap(gender = 'M')</code></td>
+<td style="text-align: center;">1</td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">1</td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;"><code>10010</code></td>
+</tr>
+<tr class="even">
+<td><code>Bitmap(income_level = 'L1')</code></td>
+<td style="text-align: center;">1</td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">1</td>
+<td style="text-align: center;">1</td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;"><code>10110</code></td>
+</tr>
+<tr class="odd">
+<td><strong>Bitwise <code>AND</code> Result</strong></td>
+<td style="text-align: center;"><strong>1</strong></td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;"><strong>1</strong></td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;"><strong><code>10010</code></strong></td>
+</tr>
+</tbody>
+</table>
+<p>The <code>1</code>-bits at positions <strong>0</strong> and <strong>3</strong> immediately identify the matching records from <code>instructor_info</code>:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: center;">Record #</th>
+<th style="text-align: center;">ID</th>
+<th style="text-align: center;"><code>gender</code></th>
+<th style="text-align: center;"><code>income_level</code></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">76766</td>
+<td style="text-align: center;">M</td>
+<td style="text-align: center;">L1</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">3</td>
+<td style="text-align: center;">15151</td>
+<td style="text-align: center;">M</td>
+<td style="text-align: center;">L1</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Example 2 (<code>OR</code> and <code>NOT</code>):</strong> Find female instructors whose income level is <strong>not</strong> <code>L1</code> (<code>gender = 'F' AND NOT (income_level = 'L1')</code>):</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Bitmap / Step</th>
+<th style="text-align: center;">Rec 0</th>
+<th style="text-align: center;">Rec 1</th>
+<th style="text-align: center;">Rec 2</th>
+<th style="text-align: center;">Rec 3</th>
+<th style="text-align: center;">Rec 4</th>
+<th style="text-align: center;">Bit Vector</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>Bitmap(gender = 'F')</code></td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">1</td>
+<td style="text-align: center;">1</td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">1</td>
+<td style="text-align: center;"><code>01101</code></td>
+</tr>
+<tr class="even">
+<td><code>NOT Bitmap(income_level = 'L1')</code></td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">1</td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">1</td>
+<td style="text-align: center;"><code>01001</code></td>
+</tr>
+<tr class="odd">
+<td><strong>Bitwise <code>AND</code> Result</strong></td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;"><strong>1</strong></td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;"><strong>1</strong></td>
+<td style="text-align: center;"><strong><code>01001</code></strong></td>
+</tr>
+</tbody>
+</table>
+<p>Matching records: <strong>Record 1</strong> (<code>22222</code>, <code>F</code>, <code>L2</code>) and <strong>Record 4</strong> (<code>58583</code>, <code>F</code>, <code>L3</code>).</p>
+<blockquote class="blockquote">
+<p>💡 <strong>Fast <code>COUNT</code> queries:</strong> Queries like <code>SELECT COUNT(*) FROM instructor_info WHERE gender = 'M' AND income_level = 'L1'</code> can be answered just by counting the <code>1</code>-bits in the result vector (<code>2</code>) — without reading the table rows from disk at all.</p>
+</blockquote>
 <hr>
 
 

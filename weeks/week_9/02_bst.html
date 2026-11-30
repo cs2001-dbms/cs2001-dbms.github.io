@@ -26,6 +26,41 @@ ul.task-list li input[type="checkbox"] {
   margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
   vertical-align: middle;
 }
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
 </style>
 
 
@@ -53,9 +88,9 @@ ul.task-list li input[type="checkbox"] {
 <link href="../../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../../site_libs/bootstrap/bootstrap-986bc22d3da8e96f138532f655ae09c5.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../../site_libs/bootstrap/bootstrap-dark-1b43fa1eda5e74f01b8873813cab543c.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../../site_libs/bootstrap/bootstrap-986bc22d3da8e96f138532f655ae09c5.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-95d151cd075a38e9b3af860ee1122651.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-dark-4d2c770b0169281cf4b2c0a805a69313.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../../site_libs/bootstrap/bootstrap-95d151cd075a38e9b3af860ee1122651.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script src="../../site_libs/quarto-contrib/glightbox/glightbox.min.js"></script>
 <link href="../../site_libs/quarto-contrib/glightbox/glightbox.min.css" rel="stylesheet">
 <link href="../../site_libs/quarto-contrib/glightbox/lightbox.css" rel="stylesheet">
@@ -112,6 +147,9 @@ cookieconsent.run({
 </script> 
   
 <style>html{ scroll-behavior: smooth; }</style>
+<script src="../../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
 
   <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
   <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
@@ -828,9 +866,19 @@ window.Quarto = {
 <section id="search-in-a-2-3-4-tree" class="level2">
 <h2 class="anchored" data-anchor-id="search-in-a-2-3-4-tree">Search in a 2-3-4 Tree</h2>
 <p>Search is a straightforward extension of BST search. At each node, compare the target key against the node’s keys and follow the appropriate child pointer. Repeat until you reach a leaf or find the key.</p>
-<blockquote class="blockquote">
-<p>💡 Because all leaves are at the same depth, every search takes exactly <span class="math inline">\(O(h) = O(\log n)\)</span> steps — no worst-case skew possible.</p>
-</blockquote>
+<div class="callout callout-style-simple callout-note no-icon callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Key idea
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Because all leaves are at the same depth, every search takes exactly <span class="math inline">\(O(h) = O(\log n)\)</span> steps — no worst-case skew possible.</p>
+</div>
+</div>
 <hr>
 </section>
 <section id="insertion-in-a-2-3-4-tree" class="level2">
@@ -847,11 +895,53 @@ window.Quarto = {
 <p>Splitting a 4-node takes its <strong>middle key (M)</strong> and pushes it up to the parent. The original 4-node becomes two 2-nodes (one holding S, one holding L), both children of the parent which now absorbs M.</p>
 <p>There are three cases depending on the parent:</p>
 <p><strong>Case 1 — Parent is the root (a 4-node):</strong></p>
-<pre><code>    [S  M  L]          [M]
-   /  |  |  \    →    /   \
-  a   b  c   d      [S]   [L]
-                   / \   / \
-                  a   b c   d</code></pre>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    classDef node fill:#e4edf8,stroke:#a9c2e3,color:#1e3a5f
+    classDef hit fill:#d6e4f5,stroke:#3b6ea8,stroke-width:3px,color:#1e3a5f
+    classDef sub fill:#f1f3f5,stroke:#c5cbd3,color:#5f6670
+    subgraph before["Before: a full 4-node"]
+        direction TB
+        b1["S | M | L"]:::hit
+        b2["a"]:::sub
+        b3["b"]:::sub
+        b4["c"]:::sub
+        b5["d"]:::sub
+        b1 --&gt; b2
+        b1 --&gt; b3
+        b1 --&gt; b4
+        b1 --&gt; b5
+    end
+    subgraph after["After: M moves up"]
+        direction TB
+        a1["M"]:::hit
+        a2["S"]:::node
+        a3["L"]:::node
+        a4["a"]:::sub
+        a5["b"]:::sub
+        a6["c"]:::sub
+        a7["d"]:::sub
+        a1 --&gt; a2
+        a1 --&gt; a3
+        a2 --&gt; a4
+        a2 --&gt; a5
+        a3 --&gt; a6
+        a3 --&gt; a7
+    end
+    before -- split --&gt; after
+    style before fill:#ffffff,stroke:#c5cbd3
+    style after fill:#ffffff,stroke:#c5cbd3
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
 <p>The tree grows one level taller.</p>
 <p><strong>Case 2 — Parent is a 2-node:</strong></p>
 <p>The middle key M is absorbed into the parent, converting it from a 2-node to a 3-node. The split 4-node’s two halves (S and L) become two separate children.</p>
@@ -871,74 +961,360 @@ window.Quarto = {
 </section>
 <section id="insertion-example-step-by-step" class="level2">
 <h2 class="anchored" data-anchor-id="insertion-example-step-by-step">Insertion Example: Step by Step</h2>
+<p>In each diagram, the node with a dark border is the one that changed in that step.</p>
 <p>Inserting the sequence <strong>10, 30, 60, 20, 50, 40, 70, 80, 15, 90, 100</strong> using the <strong>early splitting</strong> strategy.</p>
 <hr>
 <p><strong>After inserting 10, 30, 60</strong> — all three fit into one leaf (a 4-node):</p>
-<pre><code>[10  30  60]</code></pre>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TD
+    classDef node fill:#e4edf8,stroke:#a9c2e3,color:#1e3a5f
+    classDef hit fill:#d6e4f5,stroke:#3b6ea8,stroke-width:3px,color:#1e3a5f
+    classDef sub fill:#f1f3f5,stroke:#c5cbd3,color:#5f6670
+    n1["10 | 30 | 60"]:::hit
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
 <hr>
 <p><strong>Insert 20</strong> — the root is a 4-node, so we split it <em>before</em> descending. Middle key 30 becomes the new root; 10 and 60 become separate children. Then 20 is inserted into the left child:</p>
-<pre><code>        [30]
-       /    \
-  [10, 20]  [60]</code></pre>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TD
+    classDef node fill:#e4edf8,stroke:#a9c2e3,color:#1e3a5f
+    classDef hit fill:#d6e4f5,stroke:#3b6ea8,stroke-width:3px,color:#1e3a5f
+    classDef sub fill:#f1f3f5,stroke:#c5cbd3,color:#5f6670
+    n1["30"]:::hit
+    n2["10 | 20"]:::hit
+    n1 --&gt; n2
+    n3["60"]:::node
+    n1 --&gt; n3
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
 <hr>
 <p><strong>Insert 50</strong> — 50 &gt; 30, go right. [60] is a 2-node, so just expand it:</p>
-<pre><code>        [30]
-       /    \
-  [10, 20]  [50, 60]</code></pre>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TD
+    classDef node fill:#e4edf8,stroke:#a9c2e3,color:#1e3a5f
+    classDef hit fill:#d6e4f5,stroke:#3b6ea8,stroke-width:3px,color:#1e3a5f
+    classDef sub fill:#f1f3f5,stroke:#c5cbd3,color:#5f6670
+    n1["30"]:::node
+    n2["10 | 20"]:::node
+    n1 --&gt; n2
+    n3["50 | 60"]:::hit
+    n1 --&gt; n3
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
 <hr>
 <p><strong>Insert 40</strong> — 40 &gt; 30, go right. [50, 60] is a 3-node, expand to 4-node and insert:</p>
-<pre><code>        [30]
-       /    \
-  [10, 20]  [40, 50, 60]</code></pre>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TD
+    classDef node fill:#e4edf8,stroke:#a9c2e3,color:#1e3a5f
+    classDef hit fill:#d6e4f5,stroke:#3b6ea8,stroke-width:3px,color:#1e3a5f
+    classDef sub fill:#f1f3f5,stroke:#c5cbd3,color:#5f6670
+    n1["30"]:::node
+    n2["10 | 20"]:::node
+    n1 --&gt; n2
+    n3["40 | 50 | 60"]:::hit
+    n1 --&gt; n3
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
 <hr>
 <p><strong>Insert 70</strong> — root [30] is fine. 70 &gt; 30, descend right. [40, 50, 60] is a 4-node — split it immediately (early strategy). Middle key 50 rises to join the root:</p>
-<pre><code>           [30, 50]
-          /   |    \
-   [10,20]  [40]  [60]</code></pre>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TD
+    classDef node fill:#e4edf8,stroke:#a9c2e3,color:#1e3a5f
+    classDef hit fill:#d6e4f5,stroke:#3b6ea8,stroke-width:3px,color:#1e3a5f
+    classDef sub fill:#f1f3f5,stroke:#c5cbd3,color:#5f6670
+    n1["30 | 50"]:::hit
+    n2["10 | 20"]:::node
+    n1 --&gt; n2
+    n3["40"]:::node
+    n1 --&gt; n3
+    n4["60"]:::node
+    n1 --&gt; n4
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
 <p>Now insert 70 into the right child [60]:</p>
-<pre><code>           [30, 50]
-          /   |    \
-   [10,20]  [40]  [60, 70]</code></pre>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TD
+    classDef node fill:#e4edf8,stroke:#a9c2e3,color:#1e3a5f
+    classDef hit fill:#d6e4f5,stroke:#3b6ea8,stroke-width:3px,color:#1e3a5f
+    classDef sub fill:#f1f3f5,stroke:#c5cbd3,color:#5f6670
+    n1["30 | 50"]:::node
+    n2["10 | 20"]:::node
+    n1 --&gt; n2
+    n3["40"]:::node
+    n1 --&gt; n3
+    n4["60 | 70"]:::hit
+    n1 --&gt; n4
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
 <hr>
 <p><strong>Insert 80</strong> — 80 &gt; 50, go to right child [60, 70]. It’s a 3-node, expand it:</p>
-<pre><code>           [30, 50]
-          /   |    \
-   [10,20]  [40]  [60, 70, 80]</code></pre>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TD
+    classDef node fill:#e4edf8,stroke:#a9c2e3,color:#1e3a5f
+    classDef hit fill:#d6e4f5,stroke:#3b6ea8,stroke-width:3px,color:#1e3a5f
+    classDef sub fill:#f1f3f5,stroke:#c5cbd3,color:#5f6670
+    n1["30 | 50"]:::node
+    n2["10 | 20"]:::node
+    n1 --&gt; n2
+    n3["40"]:::node
+    n1 --&gt; n3
+    n4["60 | 70 | 80"]:::hit
+    n1 --&gt; n4
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
 <hr>
 <p><strong>Insert 15</strong> — 15 &lt; 30, go left. [10, 20] is a 3-node, expand it:</p>
-<pre><code>              [30, 50]
-             /   |    \
-  [10, 15, 20]  [40]  [60, 70, 80]</code></pre>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TD
+    classDef node fill:#e4edf8,stroke:#a9c2e3,color:#1e3a5f
+    classDef hit fill:#d6e4f5,stroke:#3b6ea8,stroke-width:3px,color:#1e3a5f
+    classDef sub fill:#f1f3f5,stroke:#c5cbd3,color:#5f6670
+    n1["30 | 50"]:::node
+    n2["10 | 15 | 20"]:::hit
+    n1 --&gt; n2
+    n3["40"]:::node
+    n1 --&gt; n3
+    n4["60 | 70 | 80"]:::node
+    n1 --&gt; n4
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
 <hr>
 <p><strong>Insert 90</strong> — root [30, 50] is fine. 90 &gt; 50, descend right. [60, 70, 80] is a 4-node — split it. Middle key 70 rises to join the root:</p>
-<pre><code>                [30, 50, 70]
-               /   |    |   \
-  [10,15,20]  [40] [60] [80]</code></pre>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TD
+    classDef node fill:#e4edf8,stroke:#a9c2e3,color:#1e3a5f
+    classDef hit fill:#d6e4f5,stroke:#3b6ea8,stroke-width:3px,color:#1e3a5f
+    classDef sub fill:#f1f3f5,stroke:#c5cbd3,color:#5f6670
+    n1["30 | 50 | 70"]:::hit
+    n2["10 | 15 | 20"]:::node
+    n1 --&gt; n2
+    n3["40"]:::node
+    n1 --&gt; n3
+    n4["60"]:::node
+    n1 --&gt; n4
+    n5["80"]:::node
+    n1 --&gt; n5
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
 <p>Now insert 90 into the rightmost child [80]:</p>
-<pre><code>                [30, 50, 70]
-               /   |    |   \
-  [10,15,20]  [40] [60] [80, 90]</code></pre>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TD
+    classDef node fill:#e4edf8,stroke:#a9c2e3,color:#1e3a5f
+    classDef hit fill:#d6e4f5,stroke:#3b6ea8,stroke-width:3px,color:#1e3a5f
+    classDef sub fill:#f1f3f5,stroke:#c5cbd3,color:#5f6670
+    n1["30 | 50 | 70"]:::node
+    n2["10 | 15 | 20"]:::node
+    n1 --&gt; n2
+    n3["40"]:::node
+    n1 --&gt; n3
+    n4["60"]:::node
+    n1 --&gt; n4
+    n5["80 | 90"]:::hit
+    n1 --&gt; n5
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
 <hr>
 <p><strong>Insert 100</strong> — root [30, 50, 70] is a 4-node — split it first. Middle key 50 becomes the new root; 30 and 70 become children:</p>
-<pre><code>                      [50]
-                     /    \
-                  [30]    [70]
-                 /    \   /   \
-          [10,15,20] [40] [60] [80,90]</code></pre>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TD
+    classDef node fill:#e4edf8,stroke:#a9c2e3,color:#1e3a5f
+    classDef hit fill:#d6e4f5,stroke:#3b6ea8,stroke-width:3px,color:#1e3a5f
+    classDef sub fill:#f1f3f5,stroke:#c5cbd3,color:#5f6670
+    n1["50"]:::hit
+    n2["30"]:::node
+    n3["10 | 15 | 20"]:::node
+    n2 --&gt; n3
+    n4["40"]:::node
+    n2 --&gt; n4
+    n1 --&gt; n2
+    n5["70"]:::node
+    n6["60"]:::node
+    n5 --&gt; n6
+    n7["80 | 90"]:::node
+    n5 --&gt; n7
+    n1 --&gt; n5
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
 <p>Now insert 100. 100 &gt; 50 → go right to [70]. 100 &gt; 70 → go to right child [80, 90]. It’s a 3-node, expand it:</p>
-<pre><code>                      [50]
-                     /    \
-                  [30]    [70]
-                 /    \   /   \
-          [10,15,20] [40] [60] [80, 90, 100]</code></pre>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TD
+    classDef node fill:#e4edf8,stroke:#a9c2e3,color:#1e3a5f
+    classDef hit fill:#d6e4f5,stroke:#3b6ea8,stroke-width:3px,color:#1e3a5f
+    classDef sub fill:#f1f3f5,stroke:#c5cbd3,color:#5f6670
+    n1["50"]:::node
+    n2["30"]:::node
+    n3["10 | 15 | 20"]:::node
+    n2 --&gt; n3
+    n4["40"]:::node
+    n2 --&gt; n4
+    n1 --&gt; n2
+    n5["70"]:::node
+    n6["60"]:::node
+    n5 --&gt; n6
+    n7["80 | 90 | 100"]:::hit
+    n5 --&gt; n7
+    n1 --&gt; n5
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
 <hr>
 <p><strong>Final tree</strong> after all 11 insertions:</p>
-<pre><code>                         [50]
-                        /    \
-                     [30]    [70]
-                    /    \   /   \
-             [10,15,20] [40][60] [80,90,100]</code></pre>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TD
+    classDef node fill:#e4edf8,stroke:#a9c2e3,color:#1e3a5f
+    classDef hit fill:#d6e4f5,stroke:#3b6ea8,stroke-width:3px,color:#1e3a5f
+    classDef sub fill:#f1f3f5,stroke:#c5cbd3,color:#5f6670
+    n1["50"]:::node
+    n2["30"]:::node
+    n3["10 | 15 | 20"]:::node
+    n2 --&gt; n3
+    n4["40"]:::node
+    n2 --&gt; n4
+    n1 --&gt; n2
+    n5["70"]:::node
+    n6["60"]:::node
+    n5 --&gt; n6
+    n7["80 | 90 | 100"]:::node
+    n5 --&gt; n7
+    n1 --&gt; n5
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
 <p>Height = 2. All 11 keys stored, all leaves at the same level.</p>
+<div class="callout callout-style-simple callout-tip no-icon callout-titled">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="true" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Try it yourself: B-Tree Insertion
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-2" class="callout-2-contents callout-collapse collapse show">
+<div class="callout-body-container callout-body">
+<p>Compare how a B-Tree <strong>moves</strong> the middle key up (so each key appears only once across the tree) versus a B+ Tree. Use the <strong>B+ Tree / B-Tree</strong> switcher at the top, or click <strong>Edit</strong> to test custom sequences:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1" data-check="btree" type="b" data-order="3"><pre class="sourceCode numberSource btree number-lines code-with-copy"><code class="sourceCode"><span id="cb1-1"><a href="#cb1-1" aria-label="1"></a>Tree: B</span>
+<span id="cb1-2"><a href="#cb1-2" aria-label="2"></a>Order: 3</span>
+<span id="cb1-3"><a href="#cb1-3" aria-label="3"></a>Keys: 20, 50, 40, 80, 90, 10, 30, 70, 60</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
 <hr>
 </section>
 <section id="deletion-in-a-2-3-4-tree" class="level2">
@@ -954,52 +1330,205 @@ window.Quarto = {
 <h3 class="anchored" data-anchor-id="deletion-example">Deletion Example</h3>
 <p>We will delete <strong>30</strong> and then <strong>50</strong> from the final tree above.</p>
 <p><strong>Starting tree:</strong></p>
-<pre><code>                         [50]
-                        /    \
-                     [30]    [70]
-                    /    \   /   \
-             [10,15,20] [40][60] [80,90,100]</code></pre>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TD
+    classDef node fill:#e4edf8,stroke:#a9c2e3,color:#1e3a5f
+    classDef hit fill:#d6e4f5,stroke:#3b6ea8,stroke-width:3px,color:#1e3a5f
+    classDef sub fill:#f1f3f5,stroke:#c5cbd3,color:#5f6670
+    n1["50"]:::node
+    n2["30"]:::hit
+    n3["10 | 15 | 20"]:::node
+    n2 --&gt; n3
+    n4["40"]:::node
+    n2 --&gt; n4
+    n1 --&gt; n2
+    n5["70"]:::node
+    n6["60"]:::node
+    n5 --&gt; n6
+    n7["80 | 90 | 100"]:::node
+    n5 --&gt; n7
+    n1 --&gt; n5
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
 <hr>
 <p><strong>Delete 30</strong></p>
 <p>30 is an internal node. Its inorder successor is <strong>40</strong> (smallest key in its right subtree). Swap 30 and 40:</p>
-<pre><code>                         [50]
-                        /    \
-                     [40]    [70]
-                    /    \   /   \
-             [10,15,20] [30][60] [80,90,100]</code></pre>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TD
+    classDef node fill:#e4edf8,stroke:#a9c2e3,color:#1e3a5f
+    classDef hit fill:#d6e4f5,stroke:#3b6ea8,stroke-width:3px,color:#1e3a5f
+    classDef sub fill:#f1f3f5,stroke:#c5cbd3,color:#5f6670
+    n1["50"]:::node
+    n2["40"]:::hit
+    n3["10 | 15 | 20"]:::node
+    n2 --&gt; n3
+    n4["30"]:::hit
+    n2 --&gt; n4
+    n1 --&gt; n2
+    n5["70"]:::node
+    n6["60"]:::node
+    n5 --&gt; n6
+    n7["80 | 90 | 100"]:::node
+    n5 --&gt; n7
+    n1 --&gt; n5
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
 <p>Now delete 30 from the leaf [30]. That leaf is a 2-node — but since 30 is the only key, removing it would leave an empty node.</p>
 <p>However, looking at its sibling [10, 15, 20] (a 4-node), we can <strong>borrow</strong> from it. The sibling’s largest key (20) rotates up to the parent, and the parent’s key (40) rotates down to fill the now-empty spot:</p>
-<pre><code>                         [50]
-                        /    \
-                     [20]    [70]
-                    /    \   /   \
-             [10,15]  [40][60] [80,90,100]</code></pre>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TD
+    classDef node fill:#e4edf8,stroke:#a9c2e3,color:#1e3a5f
+    classDef hit fill:#d6e4f5,stroke:#3b6ea8,stroke-width:3px,color:#1e3a5f
+    classDef sub fill:#f1f3f5,stroke:#c5cbd3,color:#5f6670
+    n1["50"]:::node
+    n2["20"]:::hit
+    n3["10 | 15"]:::node
+    n2 --&gt; n3
+    n4["40"]:::hit
+    n2 --&gt; n4
+    n1 --&gt; n2
+    n5["70"]:::node
+    n6["60"]:::node
+    n5 --&gt; n6
+    n7["80 | 90 | 100"]:::node
+    n5 --&gt; n7
+    n1 --&gt; n5
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
 <p>30 is deleted. The tree remains balanced and all leaves are still at the same depth.</p>
 <hr>
 <p><strong>Delete 50</strong></p>
 <p>50 is the root. Its inorder successor is <strong>60</strong> (smallest key in its right subtree). Swap 50 and 60:</p>
-<pre><code>                         [60]
-                        /    \
-                     [20]    [70]
-                    /    \   /   \
-             [10,15]    [40][50] [80,90,100]</code></pre>
-<p>Now delete 50 from the leaf [50]. It is a 2-node with no siblings to borrow from (both [20] and [60] in the right subtree are also 2-nodes).</p>
-<p>In this case, we <strong>merge</strong>: combine the 2-node [50] with its sibling [60] (oops — actually [60] is now the root, not a sibling). Let’s be precise: the right child of the root is [70], whose left child is [50] and right child is [80,90,100]. Since [50] is a 2-node and we must delete from it, we can borrow from the rich sibling [80, 90, 100]. The sibling’s smallest key (80) rotates up to the parent [70], and 70 rotates down to fill the gap:</p>
-<pre><code>                         [60]
-                        /    \
-                     [20]    [80]
-                    /    \   /   \
-             [10,15]    [40][70] [90,100]</code></pre>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TD
+    classDef node fill:#e4edf8,stroke:#a9c2e3,color:#1e3a5f
+    classDef hit fill:#d6e4f5,stroke:#3b6ea8,stroke-width:3px,color:#1e3a5f
+    classDef sub fill:#f1f3f5,stroke:#c5cbd3,color:#5f6670
+    n1["60"]:::hit
+    n2["20"]:::node
+    n3["10 | 15"]:::node
+    n2 --&gt; n3
+    n4["40"]:::node
+    n2 --&gt; n4
+    n1 --&gt; n2
+    n5["70"]:::node
+    n6["50"]:::hit
+    n5 --&gt; n6
+    n7["80 | 90 | 100"]:::node
+    n5 --&gt; n7
+    n1 --&gt; n5
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p>Now delete 50 from the leaf [50]. It is a 2-node, but its sibling [80, 90, 100] has keys to spare, so we <strong>borrow</strong>: the sibling’s smallest key (80) rotates up to the parent, and the parent’s key (70) rotates down into the leaf:</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TD
+    classDef node fill:#e4edf8,stroke:#a9c2e3,color:#1e3a5f
+    classDef hit fill:#d6e4f5,stroke:#3b6ea8,stroke-width:3px,color:#1e3a5f
+    classDef sub fill:#f1f3f5,stroke:#c5cbd3,color:#5f6670
+    n1["60"]:::node
+    n2["20"]:::node
+    n3["10 | 15"]:::node
+    n2 --&gt; n3
+    n4["40"]:::node
+    n2 --&gt; n4
+    n1 --&gt; n2
+    n5["80"]:::hit
+    n6["70"]:::hit
+    n5 --&gt; n6
+    n7["90 | 100"]:::node
+    n5 --&gt; n7
+    n1 --&gt; n5
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
 <p>50 is deleted. Final tree:</p>
-<pre><code>                         [60]
-                        /    \
-                     [20]    [80]
-                    /    \   /   \
-               [10,15]  [40][70] [90,100]</code></pre>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TD
+    classDef node fill:#e4edf8,stroke:#a9c2e3,color:#1e3a5f
+    classDef hit fill:#d6e4f5,stroke:#3b6ea8,stroke-width:3px,color:#1e3a5f
+    classDef sub fill:#f1f3f5,stroke:#c5cbd3,color:#5f6670
+    n1["60"]:::node
+    n2["20"]:::node
+    n3["10 | 15"]:::node
+    n2 --&gt; n3
+    n4["40"]:::node
+    n2 --&gt; n4
+    n1 --&gt; n2
+    n5["80"]:::node
+    n6["70"]:::node
+    n5 --&gt; n6
+    n7["90 | 100"]:::node
+    n5 --&gt; n7
+    n1 --&gt; n5
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
 <p>Still height 2, all leaves at the same depth.</p>
-<blockquote class="blockquote">
-<p>📌 <strong>Key takeaway from deletion:</strong> The 2-3-4 tree never lets a node go empty. If you need to delete from a 2-node, you always first fatten it up — either by borrowing from a sibling or by merging with a sibling — before removing the key. This is the structural guarantee that keeps the tree balanced after every operation.</p>
-</blockquote>
+<div class="callout callout-style-simple callout-note no-icon callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Key takeaway from deletion
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>The 2-3-4 tree never lets a node go empty. If you need to delete from a 2-node, you always first fatten it up — either by borrowing from a sibling or by merging with a sibling — before removing the key. This is the structural guarantee that keeps the tree balanced after every operation.</p>
+</div>
+</div>
 <hr>
 </section>
 </section>
@@ -1052,8 +1581,8 @@ window.Quarto = {
 </ul>
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
-<p><a href="b+tree.png" class="lightbox" data-gallery="quarto-lightbox-gallery-1" title="B+Tree"><img src="b+tree.png" class="img-fluid figure-img" alt="B+Tree"></a></p>
-<figcaption>B+Tree</figcaption>
+<p><a href="bplustree.svg" class="lightbox" data-gallery="quarto-lightbox-gallery-1" title="B+ tree (n = 4) and the instructor records it points to"><img src="bplustree.svg" class="img-fluid figure-img" alt="B+ tree (n = 4) and the instructor records it points to"></a></p>
+<figcaption>B+ tree (n = 4) and the instructor records it points to</figcaption>
 </figure>
 </div>
 <hr>
@@ -1082,6 +1611,25 @@ window.Quarto = {
 <li>If parent is also full → split it and propagate upward.</li>
 <li>Worst case: root splits, tree grows one level taller.</li>
 </ol>
+<div class="callout callout-style-simple callout-tip no-icon callout-titled">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-4-contents" aria-controls="callout-4" aria-expanded="true" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Try it yourself: B+ Tree Insertion
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-4" class="callout-4-contents callout-collapse collapse show">
+<div class="callout-body-container callout-body">
+<p>Step through the order-4 B+ tree built from <code>1, 4, 7, 10, 17, 21, 31, 25, 19, 20</code> using <strong>Previous / Next</strong> (or <strong>Play</strong>), click any key pill to jump directly to its insertion, or click <strong>Edit</strong> to test your own keys and order:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2" data-check="btree" type="bplus" data-order="4"><pre class="sourceCode numberSource btree number-lines code-with-copy"><code class="sourceCode"><span id="cb2-1"><a href="#cb2-1" aria-label="1"></a>Tree: B+</span>
+<span id="cb2-2"><a href="#cb2-2" aria-label="2"></a>Order: 4</span>
+<span id="cb2-3"><a href="#cb2-3" aria-label="3"></a>Keys: 1, 4, 7, 10, 17, 21, 31, 25, 19, 20</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
 <hr>
 </section>
 <section id="deletion" class="level2">
@@ -1100,8 +1648,8 @@ window.Quarto = {
 <p>B-tree eliminates key duplication — each key appears <strong>once</strong> across the whole tree, with record pointers directly in internal nodes.</p>
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
-<p><a href="btree.png" class="lightbox" data-gallery="quarto-lightbox-gallery-2" title="B Tree"><img src="btree.png" class="img-fluid figure-img" alt="B Tree"></a></p>
-<figcaption>B Tree</figcaption>
+<p><a href="btree.svg" class="lightbox" data-gallery="quarto-lightbox-gallery-2" title="B-tree: keys in the root also point to their records"><img src="btree.svg" class="img-fluid figure-img" alt="B-tree: keys in the root also point to their records"></a></p>
+<figcaption>B-tree: keys in the root also point to their records</figcaption>
 </figure>
 </div>
 <table class="caption-top table">
@@ -1155,6 +1703,7 @@ window.Quarto = {
 </tr>
 </tbody>
 </table>
+<script type="module" src="../../assets/btree_runner.js"></script>
 
 
 
