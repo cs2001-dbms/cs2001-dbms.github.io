@@ -148,15 +148,34 @@ For an attribute with $m$ distinct values, a bitmap index stores **$m$ bit vecto
 - **1** if the record has that value.
 - **0** otherwise.
 
-**Example:** `gender` attribute, 5 records:
+### Table Example: `instructor_info`
 
-```
-Record:     0  1  2  3  4
-Gender:     M  F  M  F  M
+Consider a 5-record `instructor_info` table indexed on two low-cardinality attributes — `gender` (`M`, `F`) and `income_level` (`L1` through `L5`):
 
-Bitmap(M):  1  0  1  0  1
-Bitmap(F):  0  1  0  1  0
-```
+| Record # | ID | `gender` | `income_level` |
+|:---:|:---:|:---:|:---:|
+| 0 | 76766 | M | L1 |
+| 1 | 22222 | F | L2 |
+| 2 | 12121 | F | L1 |
+| 3 | 15151 | M | L1 |
+| 4 | 58583 | F | L3 |
+
+**Bitmap index on `gender`:**
+
+| Value | Rec 0 | Rec 1 | Rec 2 | Rec 3 | Rec 4 | Bit Vector |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| `M` | 1 | 0 | 0 | 1 | 0 | `10010` |
+| `F` | 0 | 1 | 1 | 0 | 1 | `01101` |
+
+**Bitmap index on `income_level`:**
+
+| Value | Rec 0 | Rec 1 | Rec 2 | Rec 3 | Rec 4 | Bit Vector |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| `L1` | 1 | 0 | 1 | 1 | 0 | `10110` |
+| `L2` | 0 | 1 | 0 | 0 | 0 | `01000` |
+| `L3` | 0 | 0 | 0 | 0 | 1 | `00001` |
+| `L4` | 0 | 0 | 0 | 0 | 0 | `00000` |
+| `L5` | 0 | 0 | 0 | 0 | 0 | `00000` |
 
 > 📌 Best suited for columns with **few distinct values** — gender, country, income bracket, status flags. Not useful for high-cardinality columns like names or IDs.
 
@@ -164,22 +183,46 @@ Bitmap(F):  0  1  0  1  0
 
 ### Answering Queries with Bitmaps
 
-Multi-attribute queries use **bitwise operations** — extremely fast at the CPU level.
+Multi-attribute queries use **bitwise operations** — extremely fast at the CPU level (word-at-a-time on 32 or 64 records in a single instruction).
 
 | Operation | Meaning |
 |---|---|
-| AND | Records matching both conditions |
-| OR | Records matching either condition |
-| NOT | Records not matching a condition |
+| `AND` | Records matching **both** conditions |
+| `OR` | Records matching **either** condition |
+| `NOT` | Records **not** matching a condition |
 
-**Example:** find male instructors at income level L1:
+**Example 1 (`AND`):** Find male instructors at income level `L1`:
 
+```sql
+SELECT *
+FROM instructor_info
+WHERE gender = 'M' AND income_level = 'L1';
 ```
-Bitmap(gender=M):    1 0 0 1 0
-Bitmap(income=L1):   1 0 1 1 0
-                     ---------
-AND result:          1 0 0 1 0   → records 0 and 3 match
-```
+
+| Bitmap / Step | Rec 0 | Rec 1 | Rec 2 | Rec 3 | Rec 4 | Bit Vector |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|
+| `Bitmap(gender = 'M')` | 1 | 0 | 0 | 1 | 0 | `10010` |
+| `Bitmap(income_level = 'L1')` | 1 | 0 | 1 | 1 | 0 | `10110` |
+| **Bitwise `AND` Result** | **1** | 0 | 0 | **1** | 0 | **`10010`** |
+
+The `1`-bits at positions **0** and **3** immediately identify the matching records from `instructor_info`:
+
+| Record # | ID | `gender` | `income_level` |
+|:---:|:---:|:---:|:---:|
+| 0 | 76766 | M | L1 |
+| 3 | 15151 | M | L1 |
+
+**Example 2 (`OR` and `NOT`):** Find female instructors whose income level is **not** `L1` (`gender = 'F' AND NOT (income_level = 'L1')`):
+
+| Bitmap / Step | Rec 0 | Rec 1 | Rec 2 | Rec 3 | Rec 4 | Bit Vector |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|
+| `Bitmap(gender = 'F')` | 0 | 1 | 1 | 0 | 1 | `01101` |
+| `NOT Bitmap(income_level = 'L1')` | 0 | 1 | 0 | 0 | 1 | `01001` |
+| **Bitwise `AND` Result** | 0 | **1** | 0 | 0 | **1** | **`01001`** |
+
+Matching records: **Record 1** (`22222`, `F`, `L2`) and **Record 4** (`58583`, `F`, `L3`).
+
+> 💡 **Fast `COUNT` queries:** Queries like `SELECT COUNT(*) FROM instructor_info WHERE gender = 'M' AND income_level = 'L1'` can be answered just by counting the `1`-bits in the result vector (`2`) — without reading the table rows from disk at all.
 
 ---
 

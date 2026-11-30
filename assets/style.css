@@ -20,6 +20,7 @@ code,
 @import 'fd_runner.css';
 @import 'buffer_runner.css';
 @import 'tx_runner.css';
+@import 'btree_runner.css';
 
 
 /* Fix inline code in headings for dark mode */
