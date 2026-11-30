@@ -9,6 +9,20 @@ format:
 
 A **Normal Form** specifies a set of conditions that a relational schema must satisfy in terms of its constraints. As we move from 1NF up to higher normal forms, the rules become stricter, and data redundancy is further reduced.
 
+## A roadmap: one design, four checks
+
+Normalization is not a checklist where a table is split just because a higher number exists. At each step, identify a dependency that causes repeated facts, then decompose while keeping enough information to reconstruct the original relation.
+
+```{mermaid}
+flowchart TD
+    U["Unnormalized<br/>repeating course list"] --> N1["1NF<br/>one value per cell"]
+    N1 --> N2["2NF<br/>remove partial dependencies"]
+    N2 --> N3["3NF<br/>remove transitive dependencies"]
+    N3 --> B["BCNF<br/>every determinant is a superkey"]
+```
+
+The [student enrolment walkthrough](#running-student-example) below follows the *same* data through 1NF, 2NF, and 3NF. The next chapter [continues that exact example into BCNF](03_bcnf_and_4nf.qmd#student-course-bcnf). This connection matters: a decomposition is a sequence of deliberate steps, and the next step depends on the dependencies that still hold in the current relation.
+
 ---
 
 # 1NF (First Normal Form)
@@ -32,6 +46,8 @@ Consider a table storing student courses:
 - The `Cname` column contains multiple values for S1 ("C", "C++") and S2 ("C++", "DB").
 - Because *Cname* is a multivalued attribute, the above table is **not** in 1NF. 
 - To convert this to 1NF, we would create separate rows for each course a student takes.
+
+For example, `S1` appears in two rows after this conversion: one for course `C` and one for course `C++`. That repetition is acceptable at this stage; 1NF only requires atomic cells. The later normal forms address the repeated facts.
 
 ---
 
@@ -114,12 +130,133 @@ A relational schema $R$ is in 3NF if, for every functional dependency $A \righta
 
 3. $B$ is a **prime attribute** of $R$.
 
-In simple terms: *3NF prohibits transitive dependencies where a non-prime attribute determines another non-prime attribute.*
+Informally, 3NF prevents non-key attributes from determining other non-key attributes. Use the three-part FD test above for the precise definition.
 
 ### **Note:**
-- 3NF guarantees both **dependency preservation** and **lossless join decomposition**.
+- A standard 3NF synthesis algorithm can produce a lossless, dependency-preserving decomposition. For any particular set of tables, check losslessness and dependency preservation rather than assuming either property.
 
-## **3NF Solved Example**
+## A Running Example: Student Enrolments {#running-student-example}
+
+Follow one database design through each stage. The assumptions matter: normalization is based on the facts the application guarantees, not on a few sample rows.
+
+Assume:
+
+- A student can enrol in a course at most once.
+- Each student-course enrolment has one assigned instructor and one grade.
+- Each instructor teaches exactly one course, but a course can have multiple instructors.
+- A student's department and a course's name do not change between enrolments.
+
+Each course item below contains a course ID, course name, instructor ID, instructor name, and grade.
+
+### Starting point: an unnormalized record
+
+One row stores student facts along with a repeating list of enrolments:
+
+| StudentID | StudentName | DepartmentID | DepartmentName | Enrolments |
+| --- | --- | --- | --- | --- |
+| S01 | Asha | D10 | Computing | (DB101, Databases, I07, Ravi, A), (MA101, Discrete Maths, I12, Mei, B+) |
+
+`Enrolments` is a list, so we cannot reliably select, update, or constrain one course item as a separate value.
+
+### Step 1: Make values atomic (1NF)
+
+Put each enrolment on its own row:
+
+| StudentID | StudentName | DepartmentID | DepartmentName | CourseID | CourseName | InstructorID | InstructorName | Grade |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| S01 | Asha | D10 | Computing | DB101 | Databases | I07 | Ravi | A |
+| S01 | Asha | D10 | Computing | MA101 | Discrete Maths | I12 | Mei | B+ |
+| S02 | Ben | D10 | Computing | DB101 | Databases | I08 | Noor | B |
+
+Every cell now contains one value, so the relation is in **1NF**. Asha's name and department repeat; that is allowed in 1NF, but creates opportunities for inconsistent updates.
+
+The business rules give these functional dependencies (FDs):
+
+```text
+StudentID -> StudentName, DepartmentID
+DepartmentID -> DepartmentName
+CourseID -> CourseName
+InstructorID -> InstructorName, CourseID
+(StudentID, CourseID) -> InstructorID, Grade
+```
+
+The candidate keys are `(StudentID, CourseID)` and `(StudentID, InstructorID)`:
+
+- `(StudentID, CourseID)` determines the assigned instructor and grade; the instructor then determines their name.
+- `InstructorID -> CourseID`, so `(StudentID, InstructorID)` also determines the course and then the grade.
+- Neither key can be reduced to one attribute under the stated rules.
+
+The **prime attributes** are `StudentID`, `CourseID`, and `InstructorID`. `StudentName`, `DepartmentID`, `DepartmentName`, `CourseName`, `InstructorName`, and `Grade` are non-prime.
+
+### Step 2: Remove partial dependencies (2NF)
+
+2NF requires 1NF and disallows a non-prime attribute from depending on only part of *any* candidate key. Here:
+
+- `StudentID -> StudentName, DepartmentID, DepartmentName`: the student ID is part of both composite keys; the department name follows by transitivity through `DepartmentID`.
+- `CourseID -> CourseName`: course ID is part of `(StudentID, CourseID)`.
+- `InstructorID -> InstructorName`: instructor ID is part of `(StudentID, InstructorID)`.
+- `Grade` depends on the full enrolment key, not on a student, course, or instructor by itself.
+
+Move those partial facts into separate relations, leaving the enrolment identifiers together:
+
+```text
+Student_2NF(StudentID, StudentName, DepartmentID, DepartmentName)
+Course_2NF(CourseID, CourseName)
+Instructor_2NF(InstructorID, InstructorName)
+Enrollment_2NF(StudentID, CourseID, InstructorID, Grade)
+```
+
+The keys are `StudentID`, `CourseID`, and `InstructorID` in the first three relations; `Enrollment_2NF` has both `(StudentID, CourseID)` and `(StudentID, InstructorID)` as candidate keys. Its only non-prime attribute, `Grade`, depends on the whole key. The first three relations have single-attribute keys, so cannot have partial-key dependencies.
+
+This decomposition is lossless: each fact relation shares its key (`StudentID`, `CourseID`, or `InstructorID`) with the remaining enrolment relation. Joining them on those identifiers restores the original atomic rows without inventing new enrolments.
+
+2NF does **not** remove dependencies between non-key attributes. For example, the department name is still stored with every student in that department.
+
+### Step 3: Remove transitive dependencies (3NF)
+
+In `Student_2NF`, `StudentID -> DepartmentID -> DepartmentName`. The department name depends on the department, not directly on the student. Split that fact out:
+
+```text
+Student(StudentID, StudentName, DepartmentID)
+Department(DepartmentID, DepartmentName)
+Course(CourseID, CourseName)
+Instructor(InstructorID, InstructorName)
+Enrollment(StudentID, CourseID, InstructorID, Grade)
+```
+
+The keys of `Student`, `Department`, `Course`, and `Instructor` are their ID attributes. In `Enrollment`, the candidate keys remain `(StudentID, CourseID)` and `(StudentID, InstructorID)`. Each relation is in **3NF**.
+
+Notice the remaining FD inside `Enrollment`:
+
+```text
+InstructorID -> CourseID
+```
+
+`InstructorID` is not a superkey of `Enrollment` because an instructor can appear with many students. However, `CourseID` is prime (it belongs to a candidate key), so 3NF allows this FD. That exception is exactly why this running example is useful: the next chapter takes this same `Enrollment` relation and decomposes it into BCNF.
+
+### Compare the stages
+
+| Stage | What changed? | What redundancy remains? |
+| --- | --- | --- |
+| Unnormalized | A list of courses is stored inside one cell. | Course items cannot be addressed as individual rows. |
+| 1NF | One row per student-course enrolment. | Student, department, course, and instructor facts repeat. |
+| 2NF | Facts dependent on only part of a composite key are separated. | `DepartmentID -> DepartmentName` is still transitive; `InstructorID -> CourseID` remains in `Enrollment`. |
+| 3NF | Department names are stored once per department. | The prime-attribute exception still permits `InstructorID -> CourseID` in `Enrollment`. |
+| BCNF | Every determinant in each relation is a superkey. | Reached by decomposing `Enrollment` in the next chapter. |
+
+::: {.callout-tip title="Check your understanding" collapse="true"}
+
+1. Why is `(StudentID, CourseID)` a key, but `StudentID` alone is not?
+2. Which dependency makes the 1NF table violate 2NF?
+3. Why is `InstructorID -> CourseID` allowed in 3NF but not in BCNF?
+
+**Answers:** (1) A student may take several courses; the pair determines one enrolment, instructor, and grade. (2) `StudentID -> StudentName, DepartmentID` is a dependency on part of a composite key and its right side includes non-prime attributes. (3) `CourseID` is prime, so the 3NF prime-attribute condition applies; `InstructorID` is not a superkey, so BCNF rejects it.
+
+:::
+
+For the BCNF check and decomposition of this exact `Enrollment` relation, continue to [the student-course BCNF example](03_bcnf_and_4nf.qmd#student-course-bcnf).
+
+## 3NF Example: The Prime-Attribute Exception
 
 Let's use the same relation $R(A, B, C, D, E, F)$ with $FD=\{AB \rightarrow CDE, \space E \rightarrow F, \space BF \rightarrow A, \space C \rightarrow B\}$.
 We know it is in 2NF. We know the Candidate Keys are $\{A, B\}, \{A, C\}, \{B, F\}$, and Prime Attributes are $A, B, C, F$.

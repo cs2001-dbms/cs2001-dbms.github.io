@@ -1,0 +1,324 @@
+---
+title: "From a Messy Record to BCNF: One Visual Walkthrough"
+format:
+  html:
+    toc: true
+---
+
+This is one deliberately messy university-registration example, followed all the way from a repeating list that is **not even in 1NF** to a BCNF design. Watch the same facts move between relations at every stage: the goal is not to split tables randomly, but to remove a specific kind of repeated fact while keeping the information reconstructable.
+
+The rules and final BCNF split match the [student-enrolment walkthrough](02_normal_forms_1nf_to_3nf.qmd#running-student-example) and its [BCNF continuation](03_bcnf_and_4nf.qmd#student-course-bcnf).
+
+## The whole journey at a glance
+
+```{mermaid}
+flowchart TD
+    U["UNF<br/>One student row contains a list of enrolments"] -->|"Expand each list item"| F["1NF<br/>One row per student-course enrolment"]
+    F -->|"Move facts off part of a composite key"| S["2NF<br/>Student, Course, Instructor, Enrollment"]
+    S -->|"Separate DepartmentID → DepartmentName"| T["3NF<br/>Department facts stored once"]
+    T -->|"Split on InstructorID → CourseID"| B["BCNF<br/>Every determinant is a superkey"]
+
+    classDef messy fill:#fff0e8,stroke:#bd5d2b,color:#542313,stroke-width:2px;
+    classDef first fill:#fff8df,stroke:#b68a17,color:#443400,stroke-width:2px;
+    classDef second fill:#eaf4ff,stroke:#387bb5,color:#142f48,stroke-width:2px;
+    classDef third fill:#e7f7f2,stroke:#25846d,color:#123d32,stroke-width:2px;
+    classDef bcnf fill:#edf0ff,stroke:#5a62a8,color:#25264e,stroke-width:2px;
+    class U messy;
+    class F first;
+    class S second;
+    class T third;
+    class B bcnf;
+```
+
+::: {.callout-note title="Business rules for this example"}
+
+- A student can enrol in a course at most once.
+- Each enrolment has one assigned instructor and one grade.
+- Each instructor teaches exactly one course; a course may have several instructors.
+- `StudentID` identifies the student's name and department; `DepartmentID` identifies the department name.
+- `CourseID` identifies the course name.
+
+These rules—not just the sample rows—are what justify the functional dependencies and keys below.
+
+:::
+
+## Starting point: not a relation yet (UNF)
+
+The registration system stores a student's profile beside a *list* of enrolments. Each list item itself bundles course, instructor, and grade details.
+
+| StudentID | Student profile | Enrolments |
+|:--|:--|:--|
+| S01 | Asha · D10 · Computing | `[DB101 · Databases · I07 · Ravi · A]`, `[MA101 · Discrete Maths · I12 · Mei · B+]` |
+| S02 | Ben · D10 · Computing | `[DB101 · Databases · I08 · Noor · B]`, `[DS201 · Data Systems · I15 · Cam · A-]` |
+| S03 | Chen · D20 · Mathematics | `[DB101 · Databases · I07 · Ravi · B+]` |
+
+This is **unnormalized (UNF)**: `Enrolments` is a repeating group, not one atomic value. We cannot safely address a single course item as a row, constrain one grade, or update one instructor assignment. The list also hides several different kinds of facts in one cell.
+
+For example, changing `DB101`'s name would require finding every nested list containing that course. Removing a student's last enrolment could also remove the only stored copy of an instructor or course fact.
+
+## Step 1: Expand the list into atomic rows (1NF)
+
+Make one row per student-course enrolment. Nothing else has been normalized yet: the same student, course, and instructor details still repeat.
+
+| StudentID | StudentName | DepartmentID | DepartmentName | CourseID | CourseName | InstructorID | InstructorName | Grade |
+|:--|:--|:--|:--|:--|:--|:--|:--|:--|
+| S01 | Asha | D10 | Computing | DB101 | Databases | I07 | Ravi | A |
+| S01 | Asha | D10 | Computing | MA101 | Discrete Maths | I12 | Mei | B+ |
+| S02 | Ben | D10 | Computing | DB101 | Databases | I08 | Noor | B |
+| S02 | Ben | D10 | Computing | DS201 | Data Systems | I15 | Cam | A- |
+| S03 | Chen | D20 | Mathematics | DB101 | Databases | I07 | Ravi | B+ |
+
+Every cell now contains one value, so this relation is in **1NF**. But Asha's name and department are repeated, and `DB101` appears three times. If one copy of `Computing` is changed to `Computing Science` but the others are not, the database contradicts itself. Atomic values fix the list problem—not the redundancy problem.
+
+### Map the dependencies before decomposing
+
+Name the 1NF relation:
+
+```text
+Enrollment_1NF(
+  StudentID, StudentName, DepartmentID, DepartmentName,
+  CourseID, CourseName, InstructorID, InstructorName, Grade
+)
+```
+
+From the business rules, the important functional dependencies (FDs) are:
+
+```text
+StudentID                    → StudentName, DepartmentID
+DepartmentID                 → DepartmentName
+CourseID                     → CourseName
+InstructorID                 → InstructorName, CourseID
+(StudentID, CourseID)        → InstructorID, Grade
+```
+
+The same facts as a dependency map:
+
+```{mermaid}
+flowchart LR
+    SID["StudentID"] --> SNAME["StudentName"]
+    SID --> DID["DepartmentID"]
+    DID --> DNAME["DepartmentName"]
+    CID["CourseID"] --> CNAME["CourseName"]
+    IID["InstructorID"] --> INAME["InstructorName"]
+    IID --> CID
+    SC["StudentID + CourseID"] --> IID
+    SC --> GRADE["Grade"]
+
+    classDef key fill:#e8f1ff,stroke:#3d6fa5,color:#172b45;
+    classDef fact fill:#f4f7fa,stroke:#8496a8,color:#25374a;
+    class SID,CID,IID,SC key;
+    class SNAME,DID,DNAME,CNAME,INAME,GRADE fact;
+```
+
+### Find the candidate keys
+
+There are **two candidate keys**:
+
+| Candidate key | Why it identifies a complete enrolment |
+|:--|:--|
+| `(StudentID, CourseID)` | The student-course pair determines the assigned instructor and grade. |
+| `(StudentID, InstructorID)` | The instructor determines the course; then the student-course pair determines the grade. |
+
+The closures make the reasoning visible:
+
+| Starting set | Apply the FDs | Result |
+|:--|:--|:--|
+| `{StudentID, CourseID}` | StudentID gives student facts; CourseID gives the course name; the pair gives instructor and grade; InstructorID gives its name. | All nine attributes |
+| `{StudentID, InstructorID}` | StudentID gives student facts; InstructorID gives instructor facts and CourseID; StudentID + CourseID then gives grade. | All nine attributes |
+
+Neither `StudentID` nor `CourseID` nor `InstructorID` alone identifies an enrolment, so the pairs are minimal. The **prime attributes** (attributes in at least one candidate key) are `StudentID`, `CourseID`, and `InstructorID`. The names, department details, and `Grade` are non-prime.
+
+## Step 2: Remove partial-key facts (2NF)
+
+2NF asks: **does a non-prime fact depend on only part of a composite candidate key?**
+
+| Determinant | Fact it determines | Why it is partial in `Enrollment_1NF` |
+|:--|:--|:--|
+| `StudentID` | `StudentName`, `DepartmentID` (and, through `DepartmentID`, `DepartmentName`) | StudentID is only part of both candidate keys. |
+| `CourseID` | `CourseName` | CourseID is only part of `(StudentID, CourseID)`. |
+| `InstructorID` | `InstructorName` | InstructorID is only part of `(StudentID, InstructorID)`. |
+| `(StudentID, CourseID)` | `Grade` | The complete candidate key is needed; this is not partial. |
+
+Move each partial fact beside the identifier that determines it. Keep the two enrolment identifiers, instructor assignment, and grade together:
+
+```{mermaid}
+flowchart TD
+    R["Enrollment_1NF<br/>Student + Department + Course + Instructor + Grade facts"]
+    R --> SD["Student_2NF<br/>StudentID, StudentName,<br/>DepartmentID, DepartmentName"]
+    R --> C["Course_2NF<br/>CourseID, CourseName"]
+    R --> I["Instructor_2NF<br/>InstructorID, InstructorName"]
+    R --> E["Enrollment_2NF<br/>StudentID, CourseID,<br/>InstructorID, Grade"]
+
+    classDef source fill:#fff8df,stroke:#b68a17,color:#443400,stroke-width:2px;
+    classDef output fill:#eaf4ff,stroke:#387bb5,color:#142f48,stroke-width:2px;
+    class R source;
+    class SD,C,I,E output;
+```
+
+The resulting schemas and sample rows are:
+
+| Relation | Attributes | Example |
+|:--|:--|:--|
+| `Student_2NF` | `(StudentID, StudentName, DepartmentID, DepartmentName)` | `(S01, Asha, D10, Computing)` |
+| `Course_2NF` | `(CourseID, CourseName)` | `(DB101, Databases)` |
+| `Instructor_2NF` | `(InstructorID, InstructorName)` | `(I07, Ravi)` |
+| `Enrollment_2NF` | `(StudentID, CourseID, InstructorID, Grade)` | `(S01, DB101, I07, A)` |
+
+`StudentID`, `CourseID`, and `InstructorID` are keys of the first three relations. `Enrollment_2NF` still has candidate keys `(StudentID, CourseID)` and `(StudentID, InstructorID)`. Its only non-prime attribute, `Grade`, depends on a whole key. The decomposition is lossless: the fact tables join back to enrolments on their identifiers.
+
+**What still looks wrong?** `DepartmentName` is stored beside each student. `DepartmentID` determines `DepartmentName`, so changing a department name still requires updates to multiple student rows. Removing partial-key dependencies did not remove this dependency between non-key facts.
+
+## Step 3: Remove the transitive fact (3NF)
+
+In `Student_2NF`, follow the arrows:
+
+```text
+StudentID → DepartmentID → DepartmentName
+```
+
+`StudentID` identifies the department, and the department identifies its name. Store the department name once, with its own determinant:
+
+```{mermaid}
+flowchart LR
+    S["Student_2NF<br/>StudentID, StudentName,<br/>DepartmentID, DepartmentName"]
+    S --> ST["Student<br/>StudentID, StudentName, DepartmentID"]
+    S --> D["Department<br/>DepartmentID, DepartmentName"]
+    N["Course_2NF, Instructor_2NF,<br/>Enrollment_2NF"] -. "unchanged" .-> O["Course, Instructor,<br/>Enrollment"]
+
+    classDef before fill:#eaf4ff,stroke:#387bb5,color:#142f48,stroke-width:2px;
+    classDef after fill:#e7f7f2,stroke:#25846d,color:#123d32,stroke-width:2px;
+    class S before;
+    class ST,D,O after;
+    class N before;
+```
+
+The 3NF design is now:
+
+```text
+Student(StudentID, StudentName, DepartmentID)
+Department(DepartmentID, DepartmentName)
+Course(CourseID, CourseName)
+Instructor(InstructorID, InstructorName)
+Enrollment(StudentID, CourseID, InstructorID, Grade)
+```
+
+The department name is stored once per department. A student's department is represented by `DepartmentID`, so the name can be looked up without repeating it on every student or enrolment row.
+
+### The subtle dependency that 3NF still permits
+
+The active `Enrollment` relation has these important dependencies and candidate keys:
+
+```text
+(StudentID, CourseID)       → InstructorID, Grade
+InstructorID                → CourseID
+
+Candidate keys: (StudentID, CourseID) and (StudentID, InstructorID)
+Prime attributes: StudentID, CourseID, InstructorID
+```
+
+The determinant `InstructorID` is **not** a superkey of `Enrollment`: the same instructor can teach many students. However, the dependent attribute `CourseID` is prime because it appears in a candidate key. The 3NF rule allows this prime-attribute exception. The relation is in 3NF, but we have not reached BCNF.
+
+## Step 4: Test the determinant (BCNF)
+
+BCNF removes the 3NF prime-attribute exception. For every non-trivial FD, its determinant must be a superkey.
+
+Compute the closure of `InstructorID` *inside `Enrollment(StudentID, CourseID, InstructorID, Grade)`*:
+
+| Closure step | Attributes known |
+|:--|:--|
+| Start | `{InstructorID}` |
+| Apply `InstructorID → CourseID` | `{InstructorID, CourseID}` |
+| Stop | No FD can add `StudentID` or `Grade`. |
+
+Therefore:
+
+```text
+InstructorID+ = {InstructorID, CourseID}
+              ≠ {StudentID, CourseID, InstructorID, Grade}
+```
+
+`InstructorID` is not a superkey, so `InstructorID → CourseID` **violates BCNF**. Notice the difference: 3NF accepted the dependency because `CourseID` was prime; BCNF rejects it because the determinant is not a superkey.
+
+### Decompose `Enrollment` on the violating FD
+
+Put the instructor-course fact in one relation; keep the student-instructor grade facts in another:
+
+```{mermaid}
+flowchart TD
+    E["Enrollment<br/>StudentID, CourseID,<br/>InstructorID, Grade"]
+    E -->|"InstructorID → CourseID"| IC["InstructorCourse<br/>InstructorID, CourseID"]
+    E -->|"remaining enrolment facts"| SIG["StudentInstructorGrade<br/>StudentID, InstructorID, Grade"]
+    NOTE["Intersection: InstructorID<br/>It is a key of InstructorCourse"]
+    IC -. "shared key" .-> NOTE
+    SIG -. "joins on" .-> NOTE
+
+    classDef before fill:#e7f7f2,stroke:#25846d,color:#123d32,stroke-width:2px;
+    classDef after fill:#edf0ff,stroke:#5a62a8,color:#25264e,stroke-width:2px;
+    class E before;
+    class IC,SIG after;
+```
+
+For the same students and enrolments:
+
+**`InstructorCourse`**
+
+| InstructorID | CourseID |
+|:--|:--|
+| I07 | DB101 |
+| I08 | DB101 |
+| I12 | MA101 |
+| I15 | DS201 |
+
+**`StudentInstructorGrade`**
+
+| StudentID | InstructorID | Grade |
+|:--|:--|:--|
+| S01 | I07 | A |
+| S01 | I12 | B+ |
+| S02 | I08 | B |
+| S02 | I15 | A- |
+| S03 | I07 | B+ |
+
+The split is **lossless**. The relations intersect on `InstructorID`, and that attribute is a key of `InstructorCourse`. Joining the two tables pairs each student-instructor-grade fact with the one course taught by that instructor. The earlier `Student`, `Department`, `Course`, and `Instructor` relations remain unchanged.
+
+Both new relations are in BCNF for the stated FDs:
+
+- In `InstructorCourse`, `InstructorID → CourseID`, and `InstructorID` is a key.
+- In `StudentInstructorGrade`, `(StudentID, InstructorID)` is a key for the enrolment grade; there is no non-key determinant.
+
+::: {.callout-warning title="A real BCNF trade-off: lossless, but not dependency-preserving"}
+
+The original dependency `(StudentID, CourseID) → InstructorID` is not contained in either new relation by itself. To check it after decomposition, a system would need to join `InstructorCourse` and `StudentInstructorGrade`. BCNF guarantees a lossless decomposition, but it does **not** guarantee that every FD can be checked in one table.
+
+:::
+
+## Final design: all the way from UNF to BCNF
+
+Here is the complete set of relations. The final two tables are the BCNF decomposition of the 3NF `Enrollment` relation:
+
+```text
+Student(StudentID, StudentName, DepartmentID)
+Department(DepartmentID, DepartmentName)
+Course(CourseID, CourseName)
+Instructor(InstructorID, InstructorName)
+InstructorCourse(InstructorID, CourseID)
+StudentInstructorGrade(StudentID, InstructorID, Grade)
+```
+
+Use the identifiers to reconstruct the original report:
+
+```{mermaid}
+flowchart LR
+    D["Department"] --- S["Student"]
+    S --- SIG["StudentInstructorGrade"]
+    SIG --- IC["InstructorCourse"]
+    IC --- C["Course"]
+    SIG --- I["Instructor"]
+
+    classDef entity fill:#eaf4ff,stroke:#387bb5,color:#142f48,stroke-width:2px;
+    class D,S,SIG,IC,C,I entity;
+```
+
+The workflow was: **expand the repeating group → remove partial facts → separate the transitive department fact → test the non-superkey determinant**. Each step fixes a different source of repetition; skipping directly from the original list to BCNF would hide why each relation exists.
+
+For independent multivalued facts and the separate 4NF test, continue to [BCNF and Multivalued Dependencies](03_bcnf_and_4nf.qmd#student-course-bcnf).

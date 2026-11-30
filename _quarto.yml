@@ -131,6 +131,7 @@ book:
         - weeks/week_6/01_intro_to_normalization.qmd
         - weeks/week_6/02_normal_forms_1nf_to_3nf.qmd
         - weeks/week_6/03_bcnf_and_4nf.qmd
+        - weeks/week_6/04_normalization_lab.qmd
     - part: '**Week-07**'
       chapters:
         - weeks/week_7/01_application_programs_and_architecture.qmd
