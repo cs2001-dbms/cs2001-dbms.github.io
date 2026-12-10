@@ -14,6 +14,8 @@ Neither transaction can ever proceed. They are stuck waiting for each other inde
 
 When a deadlock occurs, the system has no choice but to intervene. It must **roll back (abort)** one of the transactions to break the cycle and release its locks so the other can proceed.
 
+**Worked example:** T1 holds `X(A)` and requests `X(B)`; T2 holds `X(B)` and requests `X(A)`. T1 waits for T2, and T2 waits for T1. Aborting T2 releases B, allowing T1 to continue.
+
 ### Starvation
 A related issue is **Starvation**. This occurs when a badly designed concurrency control manager repeatedly forces a transaction to wait forever, even without a deadlock. 
 For example, if Transaction A wants an Exclusive lock, but a continuous stream of new transactions keep requesting and getting Shared locks on that item, Transaction A will starve. Alternatively, a transaction might be repeatedly chosen as the "victim" to be rolled back during deadlocks, never getting a chance to finish. Unlike deadlock, starvation does not require a cycle of transactions waiting for one another. A fair queue or a policy that eventually prioritizes old requests can help ensure that a transaction is not postponed forever.
@@ -114,5 +116,7 @@ In both cases the protocol rejects an operation that would contradict the serial
 ### Correctness and Drawbacks
 - **Pros:** It guarantees serializability and inherently prevents deadlocks (because no transaction ever waits for a lock—they just execute or get rolled back).
 - **Cons:** It does NOT guarantee cascadeless or recoverable schedules, so transaction failures can cause significant cascading rollbacks.
+
+**Why recoverability is separate:** With `TS(T1)=5` and `TS(T2)=10`, `w1(A), r2(A), c2, a1` can pass the basic read/write timestamp checks: T2 reads the value written by T1, then commits before T1 aborts. The operations respect timestamp order, but the commit order is unsafe—T2 has committed data that is later undone. This illustrates why timestamp ordering alone does not guarantee recoverability.
 
 For more read/write decisions, including the timestamp metadata after every step, see [Week 10 Worked Examples](06_worked_examples.qmd).

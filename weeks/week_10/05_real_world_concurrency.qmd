@@ -4,9 +4,11 @@ title: "(Optional) Real-World Concurrency"
 
 ## Theory vs. Practice
 
-Throughout this week, we've explored strict theoretical protocols like Two-Phase Locking (2PL) and Timestamp-based protocols. However, if you spin up a real, modern database like **PostgreSQL** or **MySQL (InnoDB)**, you'll find that they don't *strictly* use standard 2PL for everything.
+Throughout this week, we've explored protocols like Two-Phase Locking (2PL) and timestamp ordering. Real databases such as **PostgreSQL** and **MySQL (InnoDB)** combine techniques and do not necessarily implement one textbook protocol for every operation.
 
-Why? Because standard 2PL forces reads to block writes, and writes to block reads. In a massive web application with thousands of concurrent users, this level of locking would cause unacceptable performance bottlenecks.
+For example, standard lock-based protocols can make a reader wait for a writer holding an exclusive lock. This can reduce concurrency for workloads with many overlapping reads and writes.
+
+**Example:** An online store may have many customers reading a product while inventory is being updated. Snapshot-based reads can often show readers the last committed quantity while the update is in progress, rather than making every reader wait.
 
 Modern databases solve this using a hybrid approach called **MVCC**.
 
@@ -34,18 +36,22 @@ The exact implementation and interaction with locks varies by database and isola
 
 ## Isolation Levels in Practice
 
-The SQL standard defines **Isolation Levels** so developers can choose the guarantees required by a transaction. The resulting performance and blocking behavior varies by database and workload.
+The SQL standard defines **Isolation Levels** so developers can select transaction guarantees. The table gives the standard's minimum protections; database engines may provide stronger behavior or use different mechanisms.
 
-These levels provide progressively stronger standard guarantees, though exact behavior depends on the database engine:
+| Isolation level | Dirty read prevented? | Non-repeatable read prevented? | Phantom read prevented? |
+|:---|:---:|:---:|:---:|
+| Read Uncommitted | No | No | No |
+| Read Committed | Yes | No | No |
+| Repeatable Read | Yes | Yes | Not required by the SQL standard |
+| Serializable | Yes | Yes | Yes |
 
-1. **Read Uncommitted:** The SQL standard permits reading another transaction's uncommitted data (a dirty read). Engines may implement this level differently; for example, PostgreSQL treats it as Read Committed.
-2. **Read Committed:** Each statement sees committed data, but two reads in the same transaction may return different values if another transaction commits an update between them. This is PostgreSQL's default isolation level.
-3. **Repeatable Read:** Re-reading a row within the transaction returns a stable version under snapshot-based implementations. Phantom-row and write-conflict behavior depends on the database; MySQL InnoDB uses this as its default isolation level.
-4. **Serializable:** The outcome must be equivalent to serial execution. An implementation may block conflicting work or abort a transaction when it detects a serialization conflict.
+For example, PostgreSQL treats Read Uncommitted as Read Committed; PostgreSQL's default is Read Committed. MySQL InnoDB's default is Repeatable Read. The exact anomaly behavior can differ from the standard minimum, so check the documentation for the engine and version in use.
 
 For example, under Read Committed, T1 reads a product price of $20; T2 changes it to $25 and commits; then T1 reads it again and may get $25. Under a repeatable snapshot, T1 continues to see the earlier $20 version during that transaction. The exact behavior is engine-specific, so check the database documentation when relying on a particular anomaly being prevented.
 
 ### The Trade-off
 Higher isolation can require more coordination and may cause transactions to wait or retry, but the trade-off depends on the engine and workload. Choose a level based on the correctness guarantees the application needs, not on a blanket assumption that serializable isolation is always too slow.
+
+**Example:** Suppose at least one of two doctors must remain on call. T1 checks that B is on call and turns A off; at the same time, T2 checks that A is on call and turns B off. Each transaction updates a different row, but together they break the rule. Serializable isolation prevents both from committing as if their combined result were valid; one may be aborted and retried.
 
 See [Week 10 Worked Examples](06_worked_examples.qmd) for a step-by-step MVCC snapshot and isolation-level trace.

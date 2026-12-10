@@ -24,13 +24,13 @@ T1: read(A), A := A - 10, write(A), read(B), B := B + 10, write(B)
 T2: read(A)
 ```
 
-One possible interleaving is `read1(A), read2(A), write1(A), ...`. Each transaction's own operations remain in order, but `T2` reads A before `T1`'s update. A different interleaving could let `T2` read after the update. A schedule is the complete, ordered list of operations—not just the final values—so we need a correctness test before deciding whether an interleaving is safe.
+One possible complete schedule is `read1(A), read2(A), write1(A), read1(B), write1(B)`. Each transaction's own operations remain in order, but T2 reads A before T1 writes its new value. Another complete schedule is `read1(A), write1(A), read2(A), read1(B), write1(B)`, where T2 reads after T1's write. A schedule is the complete, ordered list of operations—not just the final values—so we need a correctness test before deciding whether an interleaving is safe.
 
 ---
 
 ## Serializability
 
-A concurrent schedule is considered **Serializable** if its final outcome is identical to that of some purely serial schedule. If we can prove a schedule is serializable, we guarantee it preserves database consistency!
+A concurrent schedule is **Serializable** if it is equivalent to some serial schedule under a defined equivalence test. Matching only the final numeric values is not always enough: we also care which values transactions read and which transaction performs the final write. Conflict equivalence and view equivalence formalize those requirements.
 
 There are two primary ways to determine this: **Conflict Serializability** and **View Serializability**.
 
@@ -78,7 +78,7 @@ Checking every possible swap is tedious. Instead, we use a **Precedence Graph**:
 A schedule is conflict serializable **if and only if** its precedence graph contains NO cycles (it is acyclic).
 :::
 
-![A transaction table and its corresponding Precedence Graph. Since there is a cycle (T1 -> T2 -> T1 is possible, though the image shows a complex graph), it would not be conflict serializable.](precedence_graph.png){width="90%"}
+![Example precedence graph. A directed cycle in a schedule's graph means the schedule is not conflict serializable.](precedence_graph.png){width="90%"}
 
 *(Note: If the graph is acyclic, you can use topological sorting to find the exact serial execution order).*
 
@@ -129,10 +129,10 @@ For example, `write1(A), read2(A), read3(A), abort1` forces both T2 and T3 to ab
 
 ### Cascadeless Schedules
 To prevent cascading rollbacks, databases enforce **Cascadeless Schedules**. 
-Rule: Transaction B cannot even *read* data written by Transaction A until Transaction A has fully committed. 
+Rule: Transaction B cannot *read* data written by Transaction A until Transaction A has fully committed.
 *(Note: Every cascadeless schedule is inherently recoverable).*
 
-For the same two transactions, `write1(A), commit1, read2(A), commit2` is cascadeless: T2 reads only after T1 commits. It avoids the dirty read that would have caused a cascading rollback. A **strict** schedule goes further by also preventing another transaction from writing an item until the transaction that last wrote it commits or aborts.
+For the same two transactions, `write1(A), commit1, read2(A), commit2` is cascadeless: T2 reads only after T1 commits. It avoids the dirty read that would have caused a cascading rollback. A **strict** schedule goes further: another transaction may neither read nor write an item whose latest write is still uncommitted. Thus, strict schedules are cascadeless, and cascadeless schedules are recoverable.
 
 ---
 

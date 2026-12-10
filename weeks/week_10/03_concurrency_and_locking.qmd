@@ -4,13 +4,15 @@ title: "Concurrency and Locking"
 
 ## The Need for Concurrency Control
 
-We know that a schedule must be both **conflict serializable** and **recoverable** (preferably cascadeless). However, allowing transactions to just run wildly and hoping the schedule turns out serializable is a terrible strategy.
+A desirable schedule is **serializable** and **recoverable** (preferably cascadeless). However, allowing transactions to run without coordination and hoping the schedule turns out safe is unreliable.
 
 The database needs a **Concurrency Control** mechanism to enforce these rules dynamically as transactions arrive.
 
 ![A bad concurrent schedule. Because T1 unlocked B too early without proper concurrency control, T2 read an inconsistent state!](concurrent_schedule.png){width="80%"}
 
 There is always a trade-off: The more strict the concurrency control scheme, the safer the data is, but the slower the database runs (because transactions have to wait in line).
+
+**Example:** If two customers both read the last item in stock and then decrement the quantity, an uncoordinated schedule could sell the same item twice. Concurrency control coordinates the reads and writes so one transaction waits, retries, or is rejected rather than silently overwriting the other's result.
 
 ---
 

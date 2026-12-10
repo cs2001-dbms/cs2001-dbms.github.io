@@ -8,6 +8,8 @@ When you use a database, you don't typically run just a single isolated query. O
 
 A **Transaction** is a unit of program execution that accesses and, possibly, updates various data items. It represents a single logical unit of work.
 
+**Example:** Reserving the last seat should be one transaction: check that a seat is available, mark it as reserved, and create the booking. If the booking insert fails, undo the reservation too; otherwise the database could show a seat as taken without a corresponding booking.
+
 ### The Big Challenges
 When managing transactions, databases have to overcome two massive hurdles:
 
@@ -24,14 +26,22 @@ To solve these challenges and guarantee database reliability, every transaction 
 ### 1. Atomicity (All or Nothing)
 A transaction is treated as a single, indivisible unit. Either *all* of its instructions execute successfully, or *none* of them do. There is no such thing as a partially completed transaction.
 
+**Example:** In a transfer, if the debit succeeds but the credit fails, roll back the debit so the money is not lost.
+
 ### 2. Consistency
 Execution of a transaction in isolation preserves the consistency of the database. If the database was in a valid state before the transaction, it must be in a valid state after the transaction completes.
 
+**Example:** If the rule is that the two accounts' total remains $300, a successful transfer must preserve that total.
+
 ### 3. Isolation
-Even though transactions may be executing concurrently, the system guarantees that each transaction is unaware of the others. The end result must be equivalent to if the transactions had run sequentially, one after the other.
+Isolation controls how concurrent transactions observe one another. At a serializable level, the result must be equivalent to some serial execution; weaker levels may permit specific anomalies.
+
+**Example:** A concurrent report should not treat the debit-only intermediate state of a transfer as a completed transaction.
 
 ### 4. Durability
 Once a transaction has committed successfully, its changes to the database are permanent, even if the system crashes immediately afterward.
+
+**Example:** After a transfer's `COMMIT` succeeds, restarting the database must not restore the old balances.
 
 ---
 
