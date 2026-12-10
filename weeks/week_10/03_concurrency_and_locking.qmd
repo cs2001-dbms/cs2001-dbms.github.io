@@ -4,13 +4,15 @@ title: "Concurrency and Locking"
 
 ## The Need for Concurrency Control
 
-We know that a schedule must be both **conflict serializable** and **recoverable** (preferably cascadeless). However, allowing transactions to just run wildly and hoping the schedule turns out serializable is a terrible strategy.
+A desirable schedule is **serializable** and **recoverable** (preferably cascadeless). However, allowing transactions to run without coordination and hoping the schedule turns out safe is unreliable.
 
 The database needs a **Concurrency Control** mechanism to enforce these rules dynamically as transactions arrive.
 
 ![A bad concurrent schedule. Because T1 unlocked B too early without proper concurrency control, T2 read an inconsistent state!](concurrent_schedule.png){width="80%"}
 
 There is always a trade-off: The more strict the concurrency control scheme, the safer the data is, but the slower the database runs (because transactions have to wait in line).
+
+**Example:** If two customers both read the last item in stock and then decrement the quantity, an uncoordinated schedule could sell the same item twice. Concurrency control coordinates the reads and writes so one transaction waits, retries, or is rejected rather than silently overwriting the other's result.
 
 ---
 
@@ -37,6 +39,17 @@ Before a transaction can lock an item, it must request it from the lock manager.
 
 *A transaction must hold a lock on a data item for as long as it is actively accessing it. Once it's done, it releases it using the `unlock(Q)` instruction.*
 
+### Lock Requests in a Two-Transaction Example
+
+Suppose `T1` needs to read A and update B, while `T2` only wants to read A:
+
+1. `T1` requests `S(A)` and is granted the shared lock.
+2. `T2` requests `S(A)` and is also granted a shared lock. Both can read A at the same time.
+3. `T1` requests `X(B)` and is granted the exclusive lock if nobody else holds a lock on B. It can now read and update B.
+4. If `T2` instead requested `X(A)`, it would wait: T1 and T2 currently hold shared locks on A, and an exclusive lock is incompatible with either one.
+
+The lock manager decides whether each request can be granted; a transaction must not access the item in a way that its granted lock does not permit.
+
 ---
 
 ## The Two-Phase Locking Protocol (2PL)
@@ -54,12 +67,32 @@ To solve this, databases use the **Two-Phase Locking (2PL)** protocol. Under 2PL
 
 Once a transaction releases its very first lock, it has entered the Shrinking Phase and can never request another lock again.
 
+### Checking a Lock Sequence
+
+This sequence follows 2PL:
+
+```text
+lock-S(A), read(A), lock-X(B), write(B), unlock(A), unlock(B), commit
+```
+
+The first four operations are in the growing phase: both locks are acquired before any lock is released. The first unlock begins the shrinking phase; no later lock request is allowed.
+
+This sequence violates 2PL:
+
+```text
+lock-X(A), write(A), unlock(A), lock-S(B), read(B)
+```
+
+After `unlock(A)`, the transaction is shrinking. Requesting `lock-S(B)` would begin acquiring locks again, which 2PL forbids.
+
 ### Lock Conversions
 During these phases, 2PL allows locks to be converted:
 
 - **Growing Phase:** You can upgrade a Shared lock to an Exclusive lock.
 
 - **Shrinking Phase:** You can downgrade an Exclusive lock to a Shared lock.
+
+An upgrade counts as acquiring a stronger lock, so it must happen during the growing phase. For example, `S(A), read(A), upgrade-to-X(A), write(A)` is allowed before any unlock; trying to upgrade after releasing another lock is not.
 
 ---
 
@@ -82,3 +115,13 @@ To prevent cascading rollbacks, databases use stricter versions of 2PL:
 ::: {.callout-warning title="The Trade-off"}
 As we move from standard 2PL $\rightarrow$ Strict 2PL $\rightarrow$ Rigorous 2PL, the system becomes safer and simpler. However, **Concurrency goes down**. Because locks are held longer, other transactions are forced to wait longer, slowing down the overall system performance.
 :::
+
+### Comparing the Variants on the Same Update
+
+Suppose `T1` updates A and `T2` wants to read A:
+
+1. Under **basic 2PL**, T1 may release `X(A)` before committing. If it does, T2 may read the uncommitted update; if T1 later aborts, T2 may need to roll back.
+2. Under **strict 2PL**, T1 keeps `X(A)` until commit or abort. T2 cannot read the uncommitted value.
+3. Under **rigorous 2PL**, T1 keeps both shared and exclusive locks until commit or abort. This also prevents early release of read locks.
+
+Thus, strict 2PL protects against dirty reads and writes by retaining write locks; rigorous 2PL retains every lock. For full lock-by-lock traces, see [Week 10 Worked Examples](06_worked_examples.qmd).

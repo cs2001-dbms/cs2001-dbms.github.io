@@ -8,6 +8,8 @@ When you use a database, you don't typically run just a single isolated query. O
 
 A **Transaction** is a unit of program execution that accesses and, possibly, updates various data items. It represents a single logical unit of work.
 
+**Example:** Reserving the last seat should be one transaction: check that a seat is available, mark it as reserved, and create the booking. If the booking insert fails, undo the reservation too; otherwise the database could show a seat as taken without a corresponding booking.
+
 ### The Big Challenges
 When managing transactions, databases have to overcome two massive hurdles:
 
@@ -24,37 +26,50 @@ To solve these challenges and guarantee database reliability, every transaction 
 ### 1. Atomicity (All or Nothing)
 A transaction is treated as a single, indivisible unit. Either *all* of its instructions execute successfully, or *none* of them do. There is no such thing as a partially completed transaction.
 
+**Example:** In a transfer, if the debit succeeds but the credit fails, roll back the debit so the money is not lost.
+
 ### 2. Consistency
 Execution of a transaction in isolation preserves the consistency of the database. If the database was in a valid state before the transaction, it must be in a valid state after the transaction completes.
 
+**Example:** If the rule is that the two accounts' total remains $300, a successful transfer must preserve that total.
+
 ### 3. Isolation
-Even though transactions may be executing concurrently, the system guarantees that each transaction is unaware of the others. The end result must be equivalent to if the transactions had run sequentially, one after the other.
+Isolation controls how concurrent transactions observe one another. At a serializable level, the result must be equivalent to some serial execution; weaker levels may permit specific anomalies.
+
+**Example:** A concurrent report should not treat the debit-only intermediate state of a transfer as a completed transaction.
 
 ### 4. Durability
 Once a transaction has committed successfully, its changes to the database are permanent, even if the system crashes immediately afterward.
+
+**Example:** After a transfer's `COMMIT` succeeds, restarting the database must not restore the old balances.
 
 ---
 
 ## A Classic Example: Bank Transfer
 
-Let's look at the textbook example of transferring $50 from Account A to Account B. This is a single logical transaction, but it consists of several steps.
+Let's follow a transfer of $50 from Account A to Account B, starting with balances A = $200 and B = $100. The total is $300 before the transfer, and it must still be $300 afterward. This is one logical transaction, even though it consists of several database operations.
 
 | Step | Instruction | Meaning |
 |:---:|:---|:---|
-| 1 | `read(A)` | Get the current balance of Account A. |
-| 2 | `A := A - 50` | Deduct $50 from A's balance. |
-| 3 | `write(A)` | Save the new balance of A to the database. |
-| 4 | `read(B)` | Get the current balance of Account B. |
-| 5 | `B := B + 50` | Add $50 to B's balance. |
-| 6 | `write(B)` | Save the new balance of B to the database. |
+| 1 | `read(A)` | Fetch A's stored balance: $200. |
+| 2 | `A := A - 50` | Calculate the new balance in the transaction's workspace: $150. The stored row has not necessarily changed yet. |
+| 3 | `write(A)` | Write $150 as A's new database value. |
+| 4 | `read(B)` | Fetch B's stored balance: $100. |
+| 5 | `B := B + 50` | Calculate B's new balance in the transaction's workspace: $150. |
+| 6 | `write(B)` | Write $150 as B's new database value. |
+| 7 | `commit` | Confirm the complete transfer. The committed balances are A = $150 and B = $150. |
 
-Let's evaluate this against our ACID properties:
+Let's use these exact steps to see what each ACID property protects:
 
-- **Atomicity:** Imagine the system crashes precisely after Step 3. Account A has lost $50, but Account B hasn't received it! The $50 just vanished. Atomicity ensures that if it fails here, the database will automatically roll back the changes to Account A, as if the transaction never started.
+- **Atomicity:** Imagine a crash after Step 3 but before Step 6. A's stored value may already be $150 while B is still $100. The transfer is incomplete, so recovery undoes A's update; the result is the original A = $200 and B = $100, not a lost $50.
 
-- **Consistency:** The sum of A + B must remain exactly the same before and after the transaction.
+- **Consistency:** The database starts with the invariant `A + B = $300`. The complete transaction ends with `$150 + $150 = $300`, so it preserves the invariant. A partial transfer would violate it.
 
-- **Isolation:** If another transaction tries to read Account A at Step 4, it might read the partially updated state. Isolation ensures this intermediate state is hidden.
+- **Isolation:** If another transaction reads A after Step 3 but before Step 6, it must not treat the incomplete transfer as a finished state. The concurrency-control mechanism makes the reader wait or gives it a consistent earlier version.
+
+- **Durability:** After Step 7 reports success, a crash must not bring the balances back to A = $200 and B = $100. The committed result must be recoverable.
+
+The database can execute the reads and writes in different ways internally, but the transaction boundary is the full transfer: begin, perform all operations, then commit (or roll back on failure).
 
 ---
 
@@ -69,3 +84,15 @@ As a transaction progresses from start to finish, it passes through several defi
 3. **Committed:** After successful completion. The changes are now durable and permanent.
 4. **Failed:** Occurs when normal execution can no longer proceed (e.g., due to a software error, constraint violation, or hardware crash).
 5. **Aborted:** After the transaction has been rolled back and the database has been restored to its prior state. From here, the transaction can either be restarted or killed entirely.
+
+### Following the Transfer Through the States
+
+For the transfer above, the state sequence is:
+
+1. **Active:** The database is reading and updating the two account rows.
+2. **Partially committed:** The final write has run, but the system has not yet confirmed that the commit is safely recorded.
+3. **Committed:** The commit succeeds; the new balances are the durable result.
+
+If a constraint check fails while the transaction is active, it instead moves to **Failed**, then **Aborted** after its changes are undone. For example, if the transfer would make A's balance negative, the transaction must not commit. A database may then restart it, but a restarted attempt is a new execution rather than a continuation of the failed one.
+
+For more worked traces covering transactions, schedules, locking, and timestamp ordering, see [Week 10 Worked Examples](06_worked_examples.qmd).
