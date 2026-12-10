@@ -16,30 +16,36 @@ Modern databases solve this using a hybrid approach called **MVCC**.
 
 **MVCC** is the secret sauce behind almost all modern enterprise relational databases. 
 
-The core philosophy of MVCC is simple: **"Readers do not block Writers, and Writers do not block Readers."**
+The core idea is that snapshot reads can often proceed without waiting for a concurrent writer. Writers can still conflict with other writers, and exact behavior depends on the database and isolation level.
 
 ### How does it work?
-Instead of locking a row when it's being updated, the database simply creates a *new version* of that row. 
+For snapshot reads, instead of making every reader wait for a row currently being updated, the database can retain multiple versions of that row.
 
-1. **Transaction A** wants to update a row (e.g., change Alice's balance from $100 to $50). It writes a brand new version of the row to the disk but doesn't delete the old one yet.
-2. **Transaction B** comes along and wants to read Alice's balance. 
-3. Because Transaction A hasn't committed yet, Transaction B ignores the new version and reads the *old version* ($100). **No locks required!**
-4. Once Transaction A commits, any *future* transactions will see the new version ($50).
+1. The committed row initially says `Alice.balance = $100`.
+2. **Transaction A** starts an update to $50. The database creates a new row version, but A has not committed yet.
+3. **Transaction B** starts while A is still uncommitted. Under snapshot-based reads, B follows its snapshot and sees the committed $100 version, not A's uncommitted $50 version.
+4. If A commits, a transaction whose snapshot is taken afterward can see $50. If A aborts, the tentative $50 version is discarded and the committed value remains $100.
 
-Under the hood, this uses the **Timestamp Protocols** we learned about! Every transaction gets an ID (a timestamp), and every row version is tagged with the transaction IDs that created and deleted it. The database uses these tags to mathematically determine which version of a row a specific transaction is allowed to "see".
+MVCC implementations associate transactions and row versions with identifiers and visibility metadata. This is related to timestamp concepts, but is distinct from the basic timestamp-ordering protocol described in the previous chapter.
+
+The exact implementation and interaction with locks varies by database and isolation level. MVCC is not a promise that writers never block other writers; two updates to the same row may still need coordination.
 
 ---
 
 ## Isolation Levels in Practice
 
-Because perfect serializability is expensive, SQL standards allow developers to choose their desired **Isolation Level** for a transaction. This allows you to trade safety for speed depending on your specific use case.
+The SQL standard defines **Isolation Levels** so developers can choose the guarantees required by a transaction. The resulting performance and blocking behavior varies by database and workload.
 
-From most dangerous (fastest) to safest (slowest):
+These levels provide progressively stronger standard guarantees, though exact behavior depends on the database engine:
 
-1. **Read Uncommitted:** A transaction can read uncommitted "dirty" data from other transactions. (Extremely fast, but very dangerous).
-2. **Read Committed:** (Default in PostgreSQL) A transaction can only read data that has been fully committed. However, if it reads the same row twice, the value might change if another transaction committed an update in between.
-3. **Repeatable Read:** (Default in MySQL) Guarantees that if you read a row twice in the same transaction, you will see the exact same data both times, even if another transaction updated it.
-4. **Serializable:** The absolute strictest level. The database guarantees the result is mathematically identical to serial execution. If it detects a conflict that breaks serializability, it simply aborts one of the transactions.
+1. **Read Uncommitted:** The SQL standard permits reading another transaction's uncommitted data (a dirty read). Engines may implement this level differently; for example, PostgreSQL treats it as Read Committed.
+2. **Read Committed:** Each statement sees committed data, but two reads in the same transaction may return different values if another transaction commits an update between them. This is PostgreSQL's default isolation level.
+3. **Repeatable Read:** Re-reading a row within the transaction returns a stable version under snapshot-based implementations. Phantom-row and write-conflict behavior depends on the database; MySQL InnoDB uses this as its default isolation level.
+4. **Serializable:** The outcome must be equivalent to serial execution. An implementation may block conflicting work or abort a transaction when it detects a serialization conflict.
+
+For example, under Read Committed, T1 reads a product price of $20; T2 changes it to $25 and commits; then T1 reads it again and may get $25. Under a repeatable snapshot, T1 continues to see the earlier $20 version during that transaction. The exact behavior is engine-specific, so check the database documentation when relying on a particular anomaly being prevented.
 
 ### The Trade-off
-Most companies do not run their databases in `Serializable` mode because the performance penalty and frequency of deadlocks/aborts is too high. They run in `Read Committed` or `Repeatable Read`, accepting minor theoretical inconsistencies in exchange for massive concurrency gains.
+Higher isolation can require more coordination and may cause transactions to wait or retry, but the trade-off depends on the engine and workload. Choose a level based on the correctness guarantees the application needs, not on a blanket assumption that serializable isolation is always too slow.
+
+See [Week 10 Worked Examples](06_worked_examples.qmd) for a step-by-step MVCC snapshot and isolation-level trace.

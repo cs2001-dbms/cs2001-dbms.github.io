@@ -15,6 +15,17 @@ When multiple transactions are executed concurrently, their instructions are int
 
 ![An example showing how an interleaved concurrent schedule can be equivalent to a serial schedule.](schedule_&_serializable.png){width="80%"}
 
+### A Small Schedule, Read from Left to Right
+
+Suppose `T1` transfers $10 from A to B, while `T2` reads A:
+
+```text
+T1: read(A), A := A - 10, write(A), read(B), B := B + 10, write(B)
+T2: read(A)
+```
+
+One possible interleaving is `read1(A), read2(A), write1(A), ...`. Each transaction's own operations remain in order, but `T2` reads A before `T1`'s update. A different interleaving could let `T2` read after the update. A schedule is the complete, ordered list of operations—not just the final values—so we need a correctness test before deciding whether an interleaving is safe.
+
 ---
 
 ## Serializability
@@ -42,6 +53,20 @@ If a concurrent schedule can be transformed into a serial schedule by swapping *
 
 ![Demonstrating how a schedule can be transformed into a serial schedule by swapping non-conflicting instructions.](conflict_serializable.png){width="70%"}
 
+#### Worked Conflict-Serializability Check
+
+Consider this schedule, with both transactions reading and then writing the same item `A`:
+
+```text
+S = read1(A), write1(A), read2(A), write2(A)
+```
+
+1. `read1(A)` and `read2(A)` do not conflict with each other, because both only read.
+2. `write1(A)` occurs before `read2(A)`. They conflict, so draw the edge `T1 -> T2`.
+3. `write1(A)` occurs before `write2(A)`. They conflict too, giving the same edge `T1 -> T2`.
+4. There is no edge back from `T2` to `T1`, so the graph has no cycle.
+5. The graph therefore gives the serial order `T1` then `T2`; this schedule is conflict serializable.
+
 #### The Precedence Graph
 Checking every possible swap is tedious. Instead, we use a **Precedence Graph**:
 
@@ -57,6 +82,8 @@ A schedule is conflict serializable **if and only if** its precedence graph cont
 
 *(Note: If the graph is acyclic, you can use topological sorting to find the exact serial execution order).*
 
+To see why the cycle test matters, change the order to `write1(A), write2(A), write1(A)`. The first pair gives `T1 -> T2`; the second gives `T2 -> T1`. The cycle means neither serial order preserves all the conflicting-operation orders, so this schedule is **not** conflict serializable.
+
 ### 2. View Serializability
 
 View serializability is a slightly looser definition than conflict serializability. Two schedules are "view equivalent" if they meet three conditions for every data item:
@@ -69,6 +96,17 @@ View serializability is a slightly looser definition than conflict serializabili
 
 Every conflict-serializable schedule is view-serializable. However, some view-serializable schedules are *not* conflict-serializable. This usually happens when there are **Blind Writes** (writing to a variable without ever reading it first).
 
+#### Worked View-Serializability Example
+
+Take the schedule `W1(A), W2(A), W1(A)`, where neither transaction reads A:
+
+1. There are no reads, so there are no initial-read or read-from relationships to compare.
+2. The final write to A is by `T1`.
+3. The serial order `T2` then `T1` also has `T1` as the final writer, so the two schedules are view equivalent.
+4. But the conflict graph has `T1 -> T2` from the first two writes and `T2 -> T1` from the last two writes. It has a cycle, so the schedule is not conflict serializable.
+
+This is why view serializability can accept schedules that the conflict-graph test rejects. The example uses **blind writes**: each write happens without a preceding read of A by that transaction.
+
 ---
 
 ## Recovery and Cascading
@@ -80,15 +118,21 @@ If Transaction B reads data written by Transaction A, then A **must commit befor
 
 ![A non-recoverable schedule. If T8 aborts after T9 has already committed based on T8's bad data, the database is ruined.](non_recoverable_schedule.png){width="60%"}
 
+For example, `write1(A), read2(A), commit1, commit2` is **recoverable**: T2 uses T1's value, but T1 commits before T2. In contrast, `write1(A), read2(A), commit2, abort1` is not recoverable: T2 has committed based on a value that T1 later rolls back.
+
 ### Cascading Rollbacks
 Even if a schedule is recoverable, we can run into **Cascading Rollbacks**. If one transaction fails, every other transaction that read its dirty data must *also* be rolled back. This wastes a massive amount of computational work.
 
 ![A cascading rollback. If T10 fails, T11 and T12 must also be rolled back.](non_cascadeless_schedule.png){width="60%"}
 
+For example, `write1(A), read2(A), read3(A), abort1` forces both T2 and T3 to abort because they read T1's uncommitted value. T2 and T3 may have done other work that now has to be undone as well.
+
 ### Cascadeless Schedules
 To prevent cascading rollbacks, databases enforce **Cascadeless Schedules**. 
 Rule: Transaction B cannot even *read* data written by Transaction A until Transaction A has fully committed. 
 *(Note: Every cascadeless schedule is inherently recoverable).*
+
+For the same two transactions, `write1(A), commit1, read2(A), commit2` is cascadeless: T2 reads only after T1 commits. It avoids the dirty read that would have caused a cascading rollback. A **strict** schedule goes further by also preventing another transaction from writing an item until the transaction that last wrote it commits or aborts.
 
 ---
 
@@ -103,14 +147,18 @@ How do we actually manage these transactions in SQL? We use TCL commands!
 
 ```sql
 -- An example of using Savepoints
-UPDATE Employee SET EName = "Janie" WHERE EID = "E06";
+UPDATE Employee SET EName = 'Janie' WHERE EID = 'E06';
 SAVEPOINT SP1;
 
-DELETE FROM Employee WHERE EID = "E02";
+DELETE FROM Employee WHERE EID = 'E02';
 SAVEPOINT SP2;
 
-UPDATE Employee SET EName = "Raina" WHERE EID = "E04";
+UPDATE Employee SET EName = 'Raina' WHERE EID = 'E04';
 
 -- Oops, we didn't mean to delete E02! Let's rewind to SP1.
 ROLLBACK TO SP1;
 ```
+
+`ROLLBACK TO SP1` undoes work performed after SP1, including the delete and the later update, while leaving earlier work in the transaction intact. It does **not** finish the transaction; issue `COMMIT` to keep the remaining work or `ROLLBACK` to undo the whole transaction.
+
+For additional schedules with every precedence-graph edge and protocol decision shown, see [Week 10 Worked Examples](06_worked_examples.qmd).

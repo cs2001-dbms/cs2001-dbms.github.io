@@ -155,6 +155,7 @@ book:
         - weeks/week_10/03_concurrency_and_locking.qmd
         - weeks/week_10/04_deadlocks_and_timestamps.qmd
         - weeks/week_10/05_real_world_concurrency.qmd
+        - weeks/week_10/06_worked_examples.qmd
     - part: '**Week-11**'
       chapters:
         - weeks/week_11/01_backup_and_recovery.qmd

@@ -1,0 +1,131 @@
+---
+title: "Week 10 Worked Examples"
+---
+
+This page works through common transaction and concurrency-control problems one step at a time. Use it alongside the concept chapters: [transactions and ACID](01_transactions_and_acid.qmd), [schedules and serializability](02_schedules_and_serializability.qmd), [locking](03_concurrency_and_locking.qmd), and [deadlocks and timestamps](04_deadlocks_and_timestamps.qmd).
+
+## 1. Checking a Schedule for Conflict Serializability
+
+Use the schedule:
+
+```text
+S = r1(A), w1(A), r2(A), w2(A), r1(B), w2(B)
+```
+
+Here, `ri(A)` means transaction `Ti` reads A, and `wi(A)` means it writes A. To build the precedence graph:
+
+1. Add one node for each transaction: `T1` and `T2`.
+2. Compare operations from different transactions on the same item. On A, `w1(A)` comes before `r2(A)`; they conflict, so add `T1 -> T2`.
+3. `w1(A)` also comes before `w2(A)`, another conflict with the same direction. It does not add a different edge.
+4. On B, `r1(B)` comes before `w2(B)`, so add `T1 -> T2` again.
+5. The graph has just `T1 -> T2`, with no path back to T1. It is acyclic, so the schedule is conflict serializable in the order `T1`, then `T2`.
+
+Now compare with:
+
+```text
+S' = w1(A), w2(A), w1(A)
+```
+
+The first two writes give `T1 -> T2`; the second and third give `T2 -> T1`. The cycle means `S'` is not conflict serializable. Notice that each transaction's operations still appear in its original order; preserving transaction order alone does not guarantee serializability.
+
+## 2. Recoverable, Cascadeless, and Strict Schedules
+
+Let T1 write A, and let T2 read A:
+
+```text
+w1(A), r2(A), c1, c2
+```
+
+1. T2 reads the value written by T1 before T1 commits, so the read is **dirty**.
+2. T1 commits before T2 commits, so if T1 succeeds, T2's commit is safe. The schedule is **recoverable**.
+3. It is not cascadeless, because T2 read before T1 committed. If T1 aborts, T2 must also abort.
+
+Change the order to `w1(A), c1, r2(A), c2`. Now T2 reads only after T1 commits, so the schedule is **cascadeless** (and therefore recoverable). A strict schedule also prevents another transaction from writing A while T1's write is uncommitted.
+
+## 3. Following Two-Phase Locking
+
+Consider T1 reading A and updating B:
+
+```text
+lock-S(A), r1(A), lock-X(B), w1(B), unlock(A), unlock(B), c1
+```
+
+1. `lock-S(A)` is granted if no incompatible lock exists. T1 can read A.
+2. `lock-X(B)` is granted if nobody else holds a lock on B. T1 can update B.
+3. Both locks were acquired before the first unlock, so T1 has been in its **growing phase** so far.
+4. `unlock(A)` starts the **shrinking phase**.
+5. T1 releases its remaining lock and commits. It requests no more locks after step 4, so it obeys 2PL.
+
+If T1 were to request `lock-S(C)` after `unlock(A)`, it would violate 2PL: it would acquire a lock during its shrinking phase.
+
+With **strict 2PL**, T1 keeps `X(B)` until commit or abort, so another transaction cannot read or overwrite its uncommitted B value. With **rigorous 2PL**, it keeps both `S(A)` and `X(B)` until then.
+
+## 4. Resolving a Deadlock
+
+Suppose T1 has an exclusive lock on A, and T2 has an exclusive lock on B:
+
+1. T1 asks for B, which T2 holds. T1 must wait, so draw `T1 -> T2`.
+2. T2 asks for A, which T1 holds. T2 must wait, so draw `T2 -> T1`.
+3. The wait-for graph contains `T1 -> T2 -> T1`, a cycle. The transactions cannot make progress: this is a deadlock.
+4. The database aborts one victim, say T2. Its locks are released, allowing T1 to acquire B and continue.
+
+The victim can later be restarted. A victim-selection policy may consider how much work each transaction has done, but it must ensure the same transaction is not selected repeatedly forever (starvation).
+
+## 5. Applying Wait-Die and Wound-Wait
+
+Assign `TS(T1) = 10` and `TS(T2) = 20`. T1 is older because its timestamp is smaller. Suppose T2 holds resource X and T1 requests it:
+
+- **Wait-die:** The requester T1 is older than holder T2, so T1 waits.
+- **Wound-wait:** The requester T1 is older than holder T2, so T1 wounds T2; T2 aborts and releases X.
+
+Reverse the request: T1 holds X, and T2 requests it:
+
+- **Wait-die:** The requester T2 is younger, so T2 dies (aborts).
+- **Wound-wait:** The requester T2 is younger, so T2 waits.
+
+These are deadlock-prevention rules, not lock-compatibility rules. They decide whether a blocked transaction waits or is aborted based on the age ordering.
+
+## 6. Executing the Basic Timestamp-Ordering Protocol
+
+Assume `TS(T1) = 5`, `TS(T2) = 10`, and initially `R-ts(Q) = 0`, `W-ts(Q) = 0`. T1 is older. In this notation, `R-ts` records the largest timestamp of a successful reader and `W-ts` the largest timestamp of a successful writer.
+
+### First trace: a read succeeds, then an older write is rejected
+
+1. T2 requests `read(Q)`. Since `TS(T2) = 10` is not less than `W-ts(Q) = 0`, the read is permitted.
+2. Record the successful read: `R-ts(Q) = max(0, 10) = 10`; `W-ts(Q)` remains 0.
+3. T1 requests `write(Q)`. Since `TS(T1) = 5 < R-ts(Q) = 10`, reject the write and abort T1.
+4. Why reject? T2 has already read Q in the later position in timestamp order. Accepting T1's older write now would make the observed history inconsistent with the required order.
+
+### Second trace: a write succeeds, then an older read is rejected
+
+Reset both metadata values to 0.
+
+1. T2 requests `write(Q)`. Neither `TS(T2) < R-ts(Q)` nor `TS(T2) < W-ts(Q)` is true, so the write is allowed.
+2. Record it: `W-ts(Q) = 10`; `R-ts(Q)` remains 0.
+3. T1 requests `read(Q)`. Since `TS(T1) = 5 < W-ts(Q) = 10`, reject the read and abort T1.
+4. Why reject? The value currently written by T2 is newer than T1 in timestamp order, so T1 cannot read it and still behave as though T1 occurred first.
+
+Under the basic protocol, a rejected operation causes an abort/restart; it does not wait for a lock. That avoids lock-based deadlocks, but restarts can still be costly.
+
+## 7. Reading Versions with MVCC
+
+Suppose A's committed balance is $100:
+
+1. T1 starts and writes a tentative new version with balance $50, but has not committed.
+2. T2 starts with a snapshot that predates T1's commit. Its read sees the committed $100 version, not T1's tentative version.
+3. If T1 commits, a transaction whose snapshot is taken afterward can see $50. T2's existing snapshot may continue to see $100.
+4. If T1 aborts, its tentative version is discarded; the committed balance remains $100.
+
+This example explains why a reader may not block on an uncommitted writer in an MVCC implementation. It does not mean every operation is lock-free: concurrent writers to the same row may still have to wait or one may be aborted.
+
+## 8. Spotting a Non-Repeatable Read
+
+At Read Committed, consider this order:
+
+```text
+T1: BEGIN; read(price)       -- sees $20
+T2: BEGIN; write(price=$25); COMMIT
+T1: read(price)              -- may now see $25
+```
+
+T1 read the same row twice and got different committed values because T2 committed between the reads. This is a **non-repeatable read**. A repeatable snapshot can keep T1 on the $20 version for its transaction, while Serializable isolation aims to ensure the overall outcome is equivalent to some serial transaction order. Exact guarantees and implementation details depend on the database engine.

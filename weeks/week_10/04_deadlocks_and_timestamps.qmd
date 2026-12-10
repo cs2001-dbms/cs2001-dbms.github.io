@@ -16,15 +16,13 @@ When a deadlock occurs, the system has no choice but to intervene. It must **rol
 
 ### Starvation
 A related issue is **Starvation**. This occurs when a badly designed concurrency control manager repeatedly forces a transaction to wait forever, even without a deadlock. 
-For example, if Transaction A wants an Exclusive lock, but a continuous stream of new transactions keep requesting and getting Shared locks on that item, Transaction A will starve. Alternatively, a transaction might be repeatedly chosen as the "victim" to be rolled back during deadlocks, never getting a chance to finish.
-
----
+For example, if Transaction A wants an Exclusive lock, but a continuous stream of new transactions keep requesting and getting Shared locks on that item, Transaction A will starve. Alternatively, a transaction might be repeatedly chosen as the "victim" to be rolled back during deadlocks, never getting a chance to finish. Unlike deadlock, starvation does not require a cycle of transactions waiting for one another. A fair queue or a policy that eventually prioritizes old requests can help ensure that a transaction is not postponed forever.
 
 ## Deadlock Prevention
 
 Rather than letting deadlocks happen and fixing them later, databases can use schemes to prevent them from ever occurring. These schemes often use **Transaction Timestamps**.
 
-A Timestamp is a unique identifier assigned by the database that represents the exact moment a transaction started. An older transaction has a smaller timestamp, while a younger transaction has a larger timestamp.
+A timestamp is a unique, ordered identifier assigned when a transaction starts. An older transaction has a smaller timestamp, while a younger transaction has a larger timestamp.
 
 ### 1. The Wait-Die Scheme (Non-Preemptive)
 *Rule: Older transactions wait for younger ones. Younger transactions die.*
@@ -44,6 +42,17 @@ If Transaction A requests a lock held by Transaction B:
 
 - If A is **younger** than B $\rightarrow$ A is allowed to **wait**.
 
+### Applying Both Rules with Concrete Timestamps
+
+Let `TS(T1) = 10` (older) and `TS(T2) = 20` (younger), and suppose the requested lock is held by the other transaction:
+
+| Requester | Lock holder | Wait-die decision | Wound-wait decision |
+|:---|:---|:---|:---|
+| T1 (older) | T2 (younger) | T1 waits | T1 wounds T2; T2 aborts and releases its lock |
+| T2 (younger) | T1 (older) | T2 dies; T2 aborts | T2 waits |
+
+Both schemes prevent cycles by consistently ordering who may wait. “Die” and “wound” mean abort and restart the transaction, typically with its original timestamp so it does not keep losing priority.
+
 ---
 
 ## Deadlock Detection
@@ -57,6 +66,8 @@ If a database doesn't use prevention schemes, it must periodically check for dea
 The system is in a deadlock state **if and only if** the wait-for graph has a cycle.
 :::
 If a cycle is detected, the database selects a "victim" transaction and rolls it back.
+
+For example, if `T1` holds A and waits for B held by `T2`, draw `T1 -> T2`. If `T2` also waits for A held by `T1`, draw `T2 -> T1`. The cycle `T1 -> T2 -> T1` proves a deadlock; aborting either transaction releases its lock and breaks the cycle.
 
 ---
 
@@ -86,6 +97,22 @@ Suppose Transaction $T_i$ wants to **write(Q)**:
 
 - Otherwise, the write is allowed, and $W\text{-timestamp}(Q)$ is updated.
 
+### Timestamp-Ordering Example
+
+Let `TS(T1) = 5` and `TS(T2) = 10` (so T1 is older), and initially let `R-timestamp(Q) = 0` and `W-timestamp(Q) = 0`.
+
+1. `T2` reads Q. Since `10 >= W-timestamp(Q) = 0`, the read is allowed and `R-timestamp(Q)` becomes 10.
+2. `T1` now requests `write(Q)`. Since `TS(T1) = 5 < R-timestamp(Q) = 10`, the write is rejected: a younger transaction has already read Q, so allowing the older write now would violate timestamp order. T1 aborts and may be restarted.
+
+For the other rejection rule, start again with both timestamps at 0:
+
+1. T2 writes Q. The write is allowed, and `W-timestamp(Q)` becomes 10.
+2. T1 then requests `read(Q)`. Since `TS(T1) = 5 < W-timestamp(Q) = 10`, the read is rejected: T1 cannot read a version written by a transaction that comes later in the required serial order.
+
+In both cases the protocol rejects an operation that would contradict the serial order `T1` before `T2`. The metadata records the largest successful reader/writer timestamp, not a transaction's local clock time.
+
 ### Correctness and Drawbacks
 - **Pros:** It guarantees serializability and inherently prevents deadlocks (because no transaction ever waits for a lock—they just execute or get rolled back).
 - **Cons:** It does NOT guarantee cascadeless or recoverable schedules, so transaction failures can cause significant cascading rollbacks.
+
+For more read/write decisions, including the timestamp metadata after every step, see [Week 10 Worked Examples](06_worked_examples.qmd).
